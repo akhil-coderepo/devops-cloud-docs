@@ -21,6 +21,7 @@ Curated, working installation guides for core open-source DevOps tools. Maintain
 | JFrog Artifactory | [`jfrog/`](./jfrog/) | **OSS 7.161.26** | OSS vs EE, install, repos/auth/versioning, Maven+CI integration, interviews |
 | Kubernetes | [`kubernetes/`](./kubernetes/) | **1.37.3** | minikube + kubeadm |
 | Linux | [`linux/`](./linux/) | Ubuntu / RHEL-like | Consolidated hub (4 guides): fundamentals, commands/ops, administration, interviews |
+| SonarQube | [`sonarqube/`](./sonarqube/) | **Community Build 26.11.0.134175** | Static analysis: install, UI, Java/Node/Python, CI/CD, quality gates, interviews |
 
 ---
 
@@ -62,6 +63,7 @@ devops-cloud-docs/
 ├── jfrog/
 ├── kubernetes/
 ├── linux/
+├── sonarqube/
 └── recommended-forks/
 ```
 
