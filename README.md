@@ -15,7 +15,8 @@ Curated, working installation guides for core open-source DevOps tools. Maintain
 | Apache Kafka | [`kafka/`](./kafka/) | **4.4.0** | Docker Compose + binary |
 | Keycloak | [`keycloak/`](./keycloak/) | **26.8.2** | Docker + Quarkus distro |
 | Kong API Gateway | [`kong/`](./kong/) | **3.9.5 (OSS)** | Docker (DB-less + Postgres) |
-| Docker | [`docker/`](./docker/) | **Engine 29.10.1** (full hub) | Linux/Windows install, Dockerfile, commands, networking, Compose, troubleshooting, interviews |
+| Docker | [`docker/`](./docker/) | **Engine 29.10.1** (full hub) | Layers, golden images, multi-stage, install, Compose, interviews w/ commands+outputs |
+| Trivy | [`trivy/`](./trivy/) | Image CVE scanning | Install, scan, fix→rebuild→rescan, best practices, interview Qs |
 | Kubernetes | [`kubernetes/`](./kubernetes/) | **1.37.3** | minikube + kubeadm |
 
 ---
@@ -53,6 +54,7 @@ devops-cloud-docs/
 ├── keycloak/
 ├── kong/
 ├── docker/
+├── trivy/
 ├── kubernetes/
 └── recommended-forks/
 ```
