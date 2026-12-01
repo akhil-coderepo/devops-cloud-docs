@@ -184,7 +184,7 @@ sudo journalctl -u nginx -e
 ```
 
 **Q22b. How does port mapping work on Linux?**  
-**A:** Process listens (`ss -tlnp`); firewall/SG allow the port; optional NAT/LB/VMware forward or `ssh -L` / Docker `-p HOST:CONTAINER` / nginx proxy to app port. See [port-mapping.md](./port-mapping.md).
+**A:** Process listens (`ss -tlnp`); firewall/SG allow the port; optional NAT/LB/VMware forward or `ssh -L` / Docker `-p HOST:CONTAINER` / nginx proxy to app port. See [port-mapping.md](./commands.md#port-mapping).
 
 ---
 
