@@ -19,7 +19,7 @@ Open files in order if you are learning from scratch. Jump to any topic if you a
 | 5 | [networking.md](./networking.md) | Bridge, host, none, overlay, port mapping, DNS, debugging net |
 | 6 | [docker-compose.md](./docker-compose.md) | Compose file, services, volumes, networks, profiles |
 | 7 | [troubleshooting.md](./troubleshooting.md) | Debug failed starts, permission issues, disk, DNS, ports |
-| 8 | [interview-questions.md](./interview-questions.md) | Tough theory + practical Q&A covering the full Docker surface |
+| 8 | [interview-questions.md](./interview-questions.md) | 80+ scenario-based Q&A: networking, volumes, envs, exec, security, Compose, CI/CD |
 
 ---
 
