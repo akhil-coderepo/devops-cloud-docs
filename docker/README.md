@@ -18,7 +18,7 @@ End-to-end Docker notes for labs, production bootstrap, and interviews.
 | 6 | [networking.md](./networking.md) | Drivers, DNS, port mapping |
 | 7 | [docker-compose.md](./docker-compose.md) | Multi-container apps |
 | 8 | [troubleshooting.md](./troubleshooting.md) | Debug failures |
-| 9 | [interview-questions.md](./interview-questions.md) | Simple English + commands + sample outputs |
+| 9 | [interview-questions.md](./interview-questions.md) | Commands + sample outputs + interviewer expectations |
 
 **Image scanning (Trivy):** [`../trivy/`](../trivy/) — install, scan, fix, rebuild, rescan, best practices, interview Qs.
 

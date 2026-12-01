@@ -1,4 +1,4 @@
-# Docker Interview Questions — Simple English, Commands, Outputs
+# Docker Interview Questions — Commands, Outputs
 
 How to read each question:
 

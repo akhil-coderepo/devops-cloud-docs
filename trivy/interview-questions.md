@@ -1,4 +1,4 @@
-# Trivy Interview Questions (Simple English + Commands + Expected Output)
+# Trivy Interview Questions (Commands + Expected Output)
 
 Each question includes:
 
