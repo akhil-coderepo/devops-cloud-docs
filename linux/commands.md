@@ -172,10 +172,26 @@ stat /etc/passwd
 
 ## 3. Viewing file content
 
+Editors deep-dive (`cat` / `nano` / `vi` / `vim` keys & exit): [editors.md](./editors.md).
+
 ### `cat`
-**Use case:** Print whole file.  
+**Use case:** Print whole file; concatenate; not a full editor.  
 ```bash
 cat /etc/os-release
+```
+
+### `nano`
+**Use case:** Simple edit (`Ctrl+O` save, `Ctrl+X` exit).  
+```bash
+nano file.txt
+sudo nano /etc/hosts
+```
+
+### `vi` / `vim`
+**Use case:** Modal edit on almost every server (`i` insert, `Esc`, `:wq` / `:q!`).  
+```bash
+vim file.txt
+sudo vim /etc/fstab
 ```
 
 ### `less` / `more`

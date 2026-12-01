@@ -35,7 +35,17 @@ ls /boot
 
 ---
 
-## C. Filesystem & navigation
+## C. Editors (`cat` / `nano` / `vi`)
+
+**Q5b. `cat` vs `nano` vs `vim`?**  
+**A:** `cat` prints/concatenates (not an editor). `nano` is Ctrl-save/exit for quick edits. `vi`/`vim` is modal and on almost every image — `i` insert, `Esc`, `:wq` / `:q!`.
+
+**Q5c. How do you exit vim if stuck?**  
+**A:** `Esc`, then `:q!` Enter (discard) or `:wq` Enter (save).
+
+---
+
+## D. Filesystem & navigation
 
 **Q6. What does `ls -la` show?**  
 **A:** Long listing including hidden (`.`) files, perms, owner, size, mtime.
@@ -58,7 +68,7 @@ lsof | grep deleted
 
 ---
 
-## D. Processes & resources
+## E. Processes & resources
 
 **Q9. `ps`, `top`, `htop`?**  
 **A:** `ps aux` snapshot; `top` live; `htop` interactive (nicer UI).  
@@ -84,7 +94,7 @@ sudo lsof -i :80
 
 ---
 
-## E. Users, groups, permissions
+## F. Users, groups, permissions
 
 **Q12. Create user and grant sudo.**  
 
@@ -104,7 +114,7 @@ sudo usermod -aG sudo alice    # wheel on RHEL
 
 ---
 
-## F. SSH / SFTP
+## G. SSH / SFTP
 
 **Q16. Port for SSH and SFTP?**  
 **A:** **22/tcp** for both. SFTP is SSH subsystem, not FTPS.
@@ -122,7 +132,7 @@ ssh -i ~/.ssh/id_ed25519 user@host
 
 ---
 
-## G. Networking
+## H. Networking
 
 **Q19. Basic network debug?**  
 
@@ -140,7 +150,7 @@ dig example.com
 
 ---
 
-## H. Packages & services
+## I. Packages & services
 
 **Q21. Install a package?**  
 
@@ -161,7 +171,7 @@ sudo journalctl -u nginx -e
 
 ---
 
-## I. NFS & Samba
+## J. NFS & Samba
 
 **Q23. What is NFS?**  
 **A:** Linux network filesystem; server exports path, client mounts. Port **2049** common for NFSv4.
@@ -171,7 +181,7 @@ sudo journalctl -u nginx -e
 
 ---
 
-## J. Cloud vs local
+## K. Cloud vs local
 
 **Q25. How does cloud Linux differ on day 0?**  
 **A:** cloud-init, injected SSH keys, default users, metadata service, SG/NSG, often no console password.
@@ -184,7 +194,7 @@ sudo journalctl -u nginx -e
 
 ---
 
-## K. Text & logs
+## L. Text & logs
 
 **Q28. Search logs?**  
 
@@ -203,7 +213,7 @@ awk '{print $1}' access.log | sort | uniq -c | sort -nr | head
 
 ---
 
-## L. Scenario round (problem → resolve)
+## M. Scenario round (problem → resolve)
 
 **S1. Site down after deploy**  
 `systemctl status` → `journalctl -u` → `ss -tlnp` → `df -h` → revert unit/package.
@@ -222,7 +232,7 @@ Create user + SSH key + time-bound sudoers drop-in; remove user when done.
 
 ---
 
-## M. Rapid-fire command list (say what each does)
+## N. Rapid-fire command list (say what each does)
 
 | Command | One-line use |
 |---------|----------------|
@@ -230,6 +240,7 @@ Create user + SSH key + time-bound sudoers drop-in; remove user when done.
 | `cd` | change directory |
 | `pwd` | print working directory |
 | `cat` / `less` | view file |
+| `nano` / `vim` / `vi` | edit files (Ctrl vs modal) |
 | `cp` `mv` `rm` | copy / move / delete |
 | `mkdir` `rmdir` | create / remove empty dir |
 | `touch` | create empty file / update mtime |
@@ -252,6 +263,6 @@ Create user + SSH key + time-bound sudoers drop-in; remove user when done.
 
 ---
 
-## N. Closing pitch (60 seconds)
+## O. Closing pitch (60 seconds)
 
 > I can walk BIOS/UEFI → GRUB → kernel → systemd, manage users/permissions with least privilege, debug with `ss`/`journalctl`/`df`, move files with SSH/SFTP on port 22, share Linux-to-Linux with NFS and mention Samba only for Windows SMB. On cloud I expect cloud-init, default users, and security groups — same Linux skills, different delivery plane.
