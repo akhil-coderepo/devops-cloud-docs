@@ -203,6 +203,40 @@ Docker Compose Sonar + Postgres → create project/token → run Maven/scanner l
 
 ---
 
-## F. Closing pitch (60 seconds)
+## F. More topics (scanner, CE, branches, ops)
 
-> I use SonarQube for continuous static analysis and Quality Gates. Locally I run Community Build in Docker with Postgres, create a unique project key and token, and analyze Java via Maven, Node/Python via SonarScanner with coverage reports. In CI I store `SONAR_TOKEN`, wait on the gate, and treat duplication, vulnerabilities, and bugs as first-class metrics. Duplicate project keys aren’t allowed — the key is the identity. Sonar complements tests and image scanners like Trivy; it doesn’t replace them.
+**Q36. Scanner vs server?**  
+**A:** Scanner runs on CI/laptop and uploads; server stores, Compute Engine processes, UI shows results.
+
+**Q37. Scanner SUCCESS but dashboard old?**  
+**A:** Background task failed/pending. Check Background Tasks; don’t trust scanner exit alone for gate.
+
+**Q38. qualitygate.wait vs webhook?**  
+**A:** Wait = scanner polls. Webhook = Sonar calls Jenkins/CI when CE finishes. Both valid; wait is simplest in many pipelines.
+
+**Q39. Clean as You Code?**  
+**A:** Enforce Quality Gate on **New Code** so teams don’t drown in legacy debt while still blocking new bad code.
+
+**Q40. Branch/PR analysis on Community Build?**  
+**A:** Full PR decoration / branch features need **Developer+** or **SonarCloud**. Community focuses on main/CI analysis + gates.
+
+**Q41. SonarLint?**  
+**A:** IDE extension; connected mode syncs profile. Early feedback — not a replacement for server gate.
+
+**Q42. Backup what?**  
+**A:** Postgres dump + `data`/`extensions`/`conf`. Upgrade = backup → new bits → same DB migrates → smoke scan.
+
+**Q43. Sonar vs ESLint vs Trivy?**  
+**A:** Linters = language tooling; Sonar = central multi-lang + history + gate; Trivy = container/CVE. Use together.
+
+**Q44. `api/system/status`?**  
+**A:** Health check — expect `UP` for monitoring/LB probes.
+
+**Q45. Monorepo strategy?**  
+**A:** One key per deployable service for clear ownership/gates, or one key with path exclusions for small repos.
+
+---
+
+## G. Closing pitch (60 seconds)
+
+> I install SonarQube with ZIP or Docker (Postgres, sized VM, cloud SG when shared), open the UI on 9000, create unique project keys and tokens, and analyze Java/Node/Python with coverage. CI waits on the Quality Gate after Compute Engine finishes. I know Clean as You Code, Background Tasks, webhooks, backups/upgrades, SonarLint, and edition limits on PR analysis. Sonar complements linters and Trivy — it doesn’t replace them.

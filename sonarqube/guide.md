@@ -22,8 +22,23 @@ One continuous guide: why SonarQube exists, install, UI, Java / Node / Python an
 - [12. Quality Gates & Quality Profiles](#12-quality-gates--quality-profiles)
 - [13. CI/CD integration](#13-cicd-integration)
 - [14. Reports / API / CSV-style export](#14-reports--api--csv-style-export)
-- [15. Troubleshooting](#15-troubleshooting)
-- [16. Interview soundbites](#16-interview-soundbites)
+- [15. SonarScanner CLI install (all OS)](#15-sonarscanner-cli-install-all-os)
+- [16. Analysis parameters cheat sheet](#16-analysis-parameters-cheat-sheet)
+- [17. Ratings, metrics & Clean as You Code](#17-ratings-metrics--clean-as-you-code)
+- [18. Issue lifecycle & UI workflows](#18-issue-lifecycle--ui-workflows)
+- [19. Branches, PRs & edition limits](#19-branches-prs--edition-limits)
+- [20. Webhooks, background tasks & gate wait](#20-webhooks-background-tasks--gate-wait)
+- [21. Users, groups, permissions & SSO](#21-users-groups-permissions--sso)
+- [22. Plugins / Marketplace](#22-plugins--marketplace)
+- [23. SonarLint (IDE)](#23-sonarlint-ide)
+- [24. Other languages (.NET, Go, IaC) & monorepo](#24-other-languages-net-go-iac--monorepo)
+- [25. Reverse proxy, HTTPS, monitoring](#25-reverse-proxy-https-monitoring)
+- [26. Backup, restore & upgrade](#26-backup-restore--upgrade)
+- [27. SonarQube vs ESLint/Checkstyle/Pylint/Trivy](#27-sonarqube-vs-eslintcheckstylepylinttrivy)
+- [28. Azure DevOps pipeline](#28-azure-devops-pipeline)
+- [29. End-to-end lab (local → cloud → CI)](#29-end-to-end-lab-local--cloud--ci)
+- [30. Troubleshooting (expanded)](#30-troubleshooting-expanded)
+- [31. Interview soundbites](#31-interview-soundbites)
 
 ---
 
@@ -937,32 +952,461 @@ curl -s -u "$SONAR_TOKEN:" \
 
 ---
 
-## 15. Troubleshooting
+## 15. SonarScanner CLI install (all OS)
 
-| Symptom | Likely cause | Fix |
-|---------|--------------|-----|
-| Container exits / boot loop | Low memory / ES checks | Raise Docker RAM; `SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true` for lab only |
-| UI never loads | Still starting | `docker logs -f`; wait 1–2 min |
-| `Not authorized` from scanner | Bad/missing token | Regenerate token; use `sonar.token` |
-| Empty project / 0 files | Wrong `sonar.sources` / ran from wrong dir | Check paths; exclusions too aggressive |
-| No coverage | Report missing / wrong path | Generate JaCoCo/lcov/coverage.xml; set report property |
-| Gate always fails | Conditions too strict / real issues | Fix code or tune gate on **new code** carefully |
-| Java analysis weak | Missing binaries | Use Maven/Gradle plugin so `sonar.java.binaries` set |
-| CI can’t reach Sonar | Network / wrong URL | Use internal URL; open SG; not `localhost` from cloud runners |
-| Duplicate key error on create | Key exists | Choose new key or reopen existing project |
-| Analysis queued forever | Compute engine stuck | Check Background Tasks; free disk/RAM |
+Server ≠ scanner. The **server** hosts UI/DB; the **scanner** runs on laptop/CI and uploads the report.
+
+### Linux
 
 ```bash
-docker logs sonarqube --tail 200
-docker exec -it sonarqube bash   # if image allows
-# Background Tasks in UI for stack traces
+cd /opt
+sudo wget https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-7.0.2.4839-linux-x64.zip
+# use current scanner version from Sonar docs if this build number ages
+sudo unzip sonar-scanner-cli-*-linux-x64.zip
+sudo ln -s /opt/sonar-scanner-*/bin/sonar-scanner /usr/local/bin/sonar-scanner
+sonar-scanner -h
+```
+
+### macOS
+
+```bash
+brew install sonar-scanner
+# or unzip the macOS scanner zip from Sonar binaries and add bin/ to PATH
+sonar-scanner -h
+```
+
+### Windows
+
+1. Download Windows scanner zip from Sonar binaries.  
+2. Extract e.g. `C:\sonar-scanner`.  
+3. Add `C:\sonar-scanner\bin` to **PATH**.  
+4. New PowerShell:
+
+```powershell
+sonar-scanner -h
+```
+
+### Docker scanner (no local install)
+
+```bash
+docker run --rm -v ${PWD}:/usr/src -w /usr/src \
+  sonarsource/sonar-scanner-cli \
+  -Dsonar.host.url="$SONAR_HOST_URL" \
+  -Dsonar.token="$SONAR_TOKEN" \
+  -Dsonar.projectKey=com.example:demo
+```
+
+(On Linux use `$(pwd)`; ensure container can reach Sonar host — not `localhost` unless host network.)
+
+### `sonar-scanner.properties` (global defaults)
+
+Often under `sonar-scanner/conf/sonar-scanner.properties`:
+
+```properties
+sonar.host.url=http://localhost:9000
+# prefer token via CLI/env, not file in git
 ```
 
 ---
 
-## 16. Interview soundbites
+## 16. Analysis parameters cheat sheet
 
-> SonarQube is continuous static analysis with a **Quality Gate** in CI. The **UI is just port 9000** — local or cloud VM; cloud is for shared access, not a separate product mode. I can install via **ZIP (JDK 21+) or Docker**, always with **Postgres** outside demos, size the host (~2 vCPU/8 GB to start), set `vm.max_map_count`, and open SG/NSG for team use. Unique **project key**, Maven/scanner analysis, `sonar.qualitygate.wait=true` in CI.
+| Parameter | Purpose |
+|-----------|---------|
+| `sonar.projectKey` | Unique project id (**required**) |
+| `sonar.projectName` | Display name |
+| `sonar.projectVersion` | Version label for “since version” new code |
+| `sonar.sources` | Source dirs (comma-separated) |
+| `sonar.tests` | Test dirs |
+| `sonar.exclusions` | Skip paths (`**/generated/**`) |
+| `sonar.inclusions` | Only these paths |
+| `sonar.test.exclusions` | Skip from test side |
+| `sonar.coverage.exclusions` | Files that shouldn’t need coverage |
+| `sonar.host.url` | Server URL |
+| `sonar.token` | Auth (replaces deprecated `sonar.login` password use) |
+| `sonar.sourceEncoding` | e.g. `UTF-8` |
+| `sonar.scm.provider` | `git` (auto often) |
+| `sonar.scm.disabled` | `true` only if needed |
+| `sonar.branch.name` | Branch name (**Developer+** for full branch features) |
+| `sonar.pullrequest.key` / `.branch` / `.base` | PR analysis (**Developer+**) |
+| `sonar.qualitygate.wait` | Block until gate computed |
+| `sonar.qualitygate.timeout` | Seconds to wait |
+| `sonar.java.binaries` | Compiled classes (Maven plugin sets) |
+| `sonar.coverage.jacoco.xmlReportPaths` | JaCoCo XML |
+| `sonar.javascript.lcov.reportPaths` | JS/TS lcov |
+| `sonar.python.coverage.reportPaths` | coverage.xml |
+| `sonar.python.version` | e.g. `3.11,3.12` |
+| `sonar.cs.opencover.reportsPaths` | .NET coverage |
+| `sonar.working.directory` | `.scannerwork` default |
+
+**Rule:** Prefer `sonar-project.properties` in repo for Node/Python; prefer Maven/Gradle plugin for JVM.
+
+---
+
+## 17. Ratings, metrics & Clean as You Code
+
+### Ratings (A–E)
+
+| Domain | What “A” roughly means |
+|--------|-------------------------|
+| Reliability | Few/no bugs relative to size |
+| Security | Few/no vulnerabilities |
+| Maintainability | Low technical debt / smells |
+| Coverage | High test coverage (when imported) |
+| Duplication | Low duplicated density |
+
+Exact thresholds are in Sonar docs / measures; interviews care that **A is best, E is worst**.
+
+### Key metrics to name
+
+- **Bugs / Vulnerabilities / Code Smells** counts  
+- **Security Hotspots Reviewed**  
+- **Coverage** / **Line Coverage** / **Branch Coverage**  
+- **Duplicated Lines (%)**  
+- **Technical Debt** (time estimate)  
+- **Cognitive Complexity**  
+- **Lines of Code (LOC)**  
+
+### Clean as You Code
+
+Focus the Quality Gate on **New Code**, not “fix entire legacy tomorrow.”
+
+1. Define New Code (previous version / number of days / reference branch — UI: Project Settings → New Code).  
+2. Gate: zero new bugs/vulns; coverage & duplication thresholds on new code.  
+3. Legacy debt shrinks as files are touched.  
+
+---
+
+## 18. Issue lifecycle & UI workflows
+
+| Status | Meaning |
+|--------|---------|
+| Open | Not handled |
+| Confirmed | Accepted as real |
+| Resolved (Fixed) | Believed fixed — closes when analysis no longer sees it |
+| Resolved (False Positive) | Rule wrong here |
+| Resolved (Won’t Fix) / Accepted | Accepted risk (process!) |
+
+**UI path:** Project → Issues → open issue → Change status / Assign / Comment → fix code → re-analyze.
+
+**Security Hotspots:** review → **Safe** or **Fixed** (different workflow from Issues).
+
+**Don’t** mass-close issues to greenwash a gate — auditors and interviews will ask.
+
+---
+
+## 19. Branches, PRs & edition limits
+
+| Capability | Community Build | Developer / Enterprise (Server) |
+|------------|-----------------|----------------------------------|
+| Main branch analysis | Yes | Yes |
+| Long-lived **branch** analysis UI | Limited / not full commercial branch model | Yes (`sonar.branch.name`) |
+| **Pull Request** analysis + decoration | No (use SonarCloud or commercial) | Yes |
+| Portfolio / Applications | No / limited | Enterprise-oriented |
+
+**Interview honesty:** “On Community Build I analyze the main (and CI) branch and enforce gates there; full PR decoration needs Developer+ or SonarCloud.”
+
+When you have branch analysis:
+
+```bash
+sonar-scanner -Dsonar.branch.name=feature/login ...
+```
+
+Align Sonar **main branch** name with Git default (`main` vs `master` vs `develop`) in project settings.
+
+---
+
+## 20. Webhooks, background tasks & gate wait
+
+### Why scanner “SUCCESS” ≠ gate done
+
+```text
+Scanner exit 0  → report uploaded
+      ↓
+Background Task (Compute Engine)  → may still be PENDING/FAILED
+      ↓
+Quality Gate computed
+      ↓
+Webhook / API / qualitygate.wait sees final status
+```
+
+**UI:** Administration → Projects → **Background Tasks** (or project Administration). Failed task = dashboard stale.
+
+### Three ways CI learns the gate
+
+| Method | How |
+|--------|-----|
+| `sonar.qualitygate.wait=true` | Scanner polls until gate ready |
+| **Webhook** | Sonar POSTs to Jenkins `/sonarqube-webhook/` (or custom) |
+| **API poll** | `api/qualitygates/project_status` |
+
+### Configure webhook
+
+Administration → Configuration → **Webhooks** → Create → URL e.g. `https://jenkins/sonarqube-webhook/`  
+Secret optional; protect with network allowlists.
+
+---
+
+## 21. Users, groups, permissions & SSO
+
+### Local users (UI)
+
+Administration → Security → **Users** → Create User  
+Administration → Security → **Groups** → add users  
+Project → Project Settings → **Permissions** → Browse / See Source / Administer / **Execute Analysis**
+
+| Permission | Who needs it |
+|------------|--------------|
+| Browse | Developers viewing dashboards |
+| Execute Analysis | CI token user / bot |
+| Administer | Project admins |
+
+### Tokens again
+
+- User token for CI service account (least privilege group).  
+- Rotate on leak; never log tokens.
+
+### SSO / DevOps platform auth (awareness)
+
+Commercial / SonarCloud: GitHub, SAML, LDAP/AD common. Community labs often use local users + tokens. Mention in interviews: “Production often SAML/OIDC via supported edition.”
+
+---
+
+## 22. Plugins / Marketplace
+
+Administration → **Marketplace** (availability depends on edition/build).
+
+| Plugin type | Examples of intent |
+|-------------|-------------------|
+| Language analyzers | Extra languages / rules |
+| Integration | Auth, ALM |
+| Localization | UI language |
+
+**Rules:**
+
+- Install only what you need; restart may be required.  
+- Version must match SonarQube version.  
+- Backup before plugin upgrades.  
+- Custom plugins = support/risk surface.
+
+Community Build ships core language analyzers; some advanced analyzers may be optional/manual per release notes.
+
+---
+
+## 23. SonarLint (IDE)
+
+**SonarLint** (SonarQube for IDE) runs rules in IntelliJ / VS Code / Eclipse / Visual Studio.
+
+| Mode | Behavior |
+|------|----------|
+| Standalone | Local ruleset |
+| Connected | Syncs Quality Profile from SonarQube/SonarCloud |
+
+**Use case:** Fix issues before CI. Does **not** replace server analysis or gate.
+
+---
+
+## 24. Other languages (.NET, Go, IaC) & monorepo
+
+### .NET (short)
+
+```bash
+# Begin / build / end pattern with SonarScanner for .NET
+dotnet tool install --global dotnet-sonarscanner
+dotnet sonarscanner begin /k:"com.example:demo-dotnet" /d:sonar.token="$SONAR_TOKEN" /d:sonar.host.url="$SONAR_HOST_URL"
+dotnet build
+dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+```
+
+### Go
+
+```properties
+sonar.sources=.
+sonar.exclusions=**/*_test.go,**/vendor/**
+```
+
+### IaC / Docker / Terraform
+
+Modern Sonar builds include IaC/secrets rules — include those files in `sonar.sources` or rely on auto; exclude huge binary dirs.
+
+### Multi-module Maven
+
+Parent `pom` + modules: one `sonar.projectKey` on aggregator usually; modules analyzed together. Or separate keys per deployable service (clearer gates).
+
+### Monorepo pattern
+
+| Approach | When |
+|----------|------|
+| One Sonar project | Small repo, one gate |
+| One project per service (`payments-api`, `web-ui`) | Independent gates/owners |
+| Path exclusions | Ignore other teams’ folders in each scan |
+
+---
+
+## 25. Reverse proxy, HTTPS, monitoring
+
+### nginx sketch
+
+```nginx
+server {
+  listen 443 ssl;
+  server_name sonar.example.com;
+  # ssl_certificate ...;
+  location / {
+    proxy_pass http://127.0.0.1:9000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  }
+}
+```
+
+Set **Server base URL** to `https://sonar.example.com`.
+
+### Monitoring
+
+| Check | How |
+|-------|-----|
+| Liveness | `GET /api/system/status` → `UP` |
+| Disk | ≥10% free on data paths |
+| CE queue | Background Tasks not backing up |
+| JVM/host | CPU, RAM, DB connections |
+| Logs | `/opt/sonarqube/logs` or Docker volume: `web.log`, `ce.log`, `es.log` |
+
+```bash
+curl -s "$SONAR_HOST_URL/api/system/status"
+```
+
+---
+
+## 26. Backup, restore & upgrade
+
+### What to back up
+
+1. **PostgreSQL database** (primary)  
+2. `$SONARQUBE_HOME/data` and `extensions` (plugins)  
+3. `conf/sonar.properties`  
+
+```bash
+pg_dump -U sonar sonarqube > sonarqube-$(date +%F).sql
+# Docker volume backup for data/extensions
+```
+
+### Restore sketch
+
+1. Stop SonarQube  
+2. Restore DB  
+3. Restore data/extensions/conf  
+4. Start SonarQube  
+5. Verify UI + last analysis  
+
+### Upgrade procedure
+
+1. Read **Release / Upgrade notes** for target version  
+2. Backup DB + data  
+3. Stop server  
+4. Install new ZIP or pull new Docker image  
+5. Point at **same DB** (Sonar migrates schema on start)  
+6. Start; watch `web.log` / `ce.log` for migration  
+7. Re-check Marketplace plugins compatibility  
+8. Run a smoke analysis  
+
+**Never** skip LTA/upgrade path guidance on large version jumps — follow Sonar’s supported path.
+
+---
+
+## 27. SonarQube vs ESLint/Checkstyle/Pylint/Trivy
+
+| Tool | Scope |
+|------|--------|
+| **ESLint / Checkstyle / Pylint / SpotBugs** | Language-specific linters in build |
+| **SonarQube** | Central server, multi-language, history, gates, duplication, security rules, dashboards |
+| **Trivy / Grype** | Image/OS/library **CVEs**, IaC misconfig |
+| **OWASP ZAP / DAST** | Running app dynamic tests |
+
+Use linters **and** Sonar (fast local + central gate). Use Trivy for containers. They stack; they don’t replace each other.
+
+---
+
+## 28. Azure DevOps pipeline
+
+```yaml
+trigger:
+  - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  SONAR_HOST_URL: $(SONAR_HOST_URL)
+  SONAR_TOKEN: $(SONAR_TOKEN)
+
+steps:
+  - task: JavaToolInstaller@0
+    inputs:
+      versionSpec: "21"
+      jdkArchitectureOption: x64
+      jdkSourceOption: PreInstalled
+  - script: mvn -B verify
+    displayName: Build and test
+  - script: |
+      mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+        -Dsonar.host.url=$(SONAR_HOST_URL) \
+        -Dsonar.token=$(SONAR_TOKEN) \
+        -Dsonar.qualitygate.wait=true
+    displayName: SonarQube analyze
+```
+
+(Or use official **SonarQubePrepare / Analyze / Publish** tasks from the Marketplace extension when using Azure DevOps + supported edition.)
+
+---
+
+## 29. End-to-end lab (local → cloud → CI)
+
+1. **Local:** Docker Compose + Postgres → UI `localhost:9000` → change admin password.  
+2. **Project + token** in UI.  
+3. **Analyze** sample Java (Maven) locally; confirm Issues + Measures.  
+4. **Repeat** Node and Python with scanner + coverage.  
+5. **Gate:** break gate on purpose (empty coverage condition or known smell) → fix → green.  
+6. **Cloud:** create VM → same Compose/ZIP → open SG 9000 → set Server base URL → re-point `SONAR_HOST_URL`.  
+7. **CI:** GitHub Actions/Jenkins with secrets → `qualitygate.wait=true`.  
+8. **Ops:** `api/system/status`, Background Tasks, `pg_dump` backup once.  
+
+---
+
+## 30. Troubleshooting (expanded)
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| Container exits / boot loop | Low memory / ES checks | Raise Docker RAM; lab-only disable bootstrap checks; set `vm.max_map_count` |
+| UI never loads | Still starting | `docker logs -f` / `sonar.log`; wait |
+| `Not authorized` | Bad token | Regenerate; `sonar.token`; Execute Analysis permission |
+| 0 files indexed | Wrong sources/exclusions/cwd | Fix paths; drop bad exclusions |
+| No coverage | Report missing/path wrong | Generate before scan; set report property |
+| Scanner SUCCESS, UI unchanged | CE task failed/pending | Background Tasks → open error |
+| Gate green on old data | Wait not used; webhook missed | `qualitygate.wait` or webhook; don’t trust scanner exit alone |
+| Gate always fails | Strict conditions / real issues | Fix new code; tune gate carefully |
+| Java weak rules | No binaries | Maven/Gradle sonar plugin |
+| CI `localhost` fails | Wrong host | Use cloud/internal DNS URL |
+| Duplicate key on create | Key exists | Reuse project or new key |
+| ES / `max virtual memory` | `vm.max_map_count` | Set 262144 persistently |
+| Disk watermark errors | Disk &gt; ~90% | Free space; expand volume |
+| Plugin broke upgrade | Incompatible plugin | Remove from `extensions/plugins`, restart |
+| PR decoration missing | Edition / ALM config | Developer+ or SonarCloud; configure ALM |
+| Hotfix blocked by smell | Process | Temporary gate exception with approval; or Won’t Fix with ticket; never silent |
+
+```bash
+docker logs sonarqube --tail 200
+curl -s "$SONAR_HOST_URL/api/system/status"
+# UI → Background Tasks for CE stack traces
+ls /opt/sonarqube/logs   # ZIP: web.log ce.log es.log
+```
+
+---
+
+## 31. Interview soundbites
+
+> SonarQube is continuous static analysis with a **Quality Gate** in CI. UI is port **9000** on local or cloud — cloud is for sharing, not a different product. Install with **ZIP (JDK 21+)** or **Docker**, Postgres for real use, `vm.max_map_count` on Linux. Scanners (Maven / CLI) upload; **Compute Engine** finishes the gate — I wait with `qualitygate.wait` or webhooks. I cover Java/Node/Python, exclusions, coverage import, Clean as You Code, backups/upgrades, and I don’t confuse Sonar with Trivy or ESLint.
 
 ---
 
@@ -971,10 +1415,10 @@ docker exec -it sonarqube bash   # if image allows
 ```bash
 # Server
 docker compose up -d
-curl -I http://localhost:9000
+curl -s "$SONAR_HOST_URL/api/system/status"
 
 # Env
-export SONAR_HOST_URL=http://localhost:9000
+export SONAR_HOST_URL=http://localhost:9000   # or https://sonar.example.com
 export SONAR_TOKEN=squ_xxx
 
 # Java
@@ -987,4 +1431,8 @@ sonar-scanner -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.token=$SONAR_TOKEN -Dsona
 # Gate API
 curl -u "$SONAR_TOKEN:" \
   "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=YOUR_KEY"
+
+# Issues → for CSV tooling
+curl -u "$SONAR_TOKEN:" \
+  "$SONAR_HOST_URL/api/issues/search?componentKeys=YOUR_KEY&types=VULNERABILITY&ps=100"
 ```
