@@ -227,14 +227,122 @@ curl -H "Authorization: Bearer $TOKEN" https://HOST/artifactory/api/system/ping
 
 ---
 
-## H. Mock interview (25–30 min)
+## H. UI configuration scenarios (often missed)
 
-1. Local/remote/virtual  
-2. Maven settings server id  
-3. Why artifact repos exist beside Git & image registries  
-4. Design CI publish + Docker packaging  
-5. Incident: 401 deploy  
-6. Incident: disk full  
-7. OSS vs Enterprise honesty  
+### 23) Walk through UI setup after a fresh install.
 
-Related: [maven-integration.md](./maven-integration.md), [`../maven/artifacts.md`](../maven/artifacts.md)
+**Answer:**  
+Change admin password → disable anonymous → set base URL → create CI user/group → generate token → create local snapshot/release → create Central remote → create virtual repos → permission targets (read vs deploy, no release overwrite) → cleanup policy → test browse after `mvn deploy`.
+
+**Expects:** Not only Docker install — platform configuration.
+
+Details: [ui-configuration.md](./ui-configuration.md)
+
+---
+
+### 24) Why virtual repos in the UI?
+
+**Answer:**  
+Clients get one URL. Artifactory routes to local first then remote cache. Simplifies `settings.xml` and governance.
+
+---
+
+### 25) How do you stop overwriting release 1.2.3?
+
+**Answer:**  
+In local release repo settings, forbid/prevent redeploy; RBAC without delete/overwrite; CI unique versions.
+
+---
+
+### 26) What is a permission target?
+
+**Answer:**  
+UI object binding users/groups + repos + actions (read/deploy/delete/annotate).
+
+---
+
+### 27) Scenario: developers can download but CI cannot deploy.
+
+**Answer:**  
+Check permission target missing Deploy for CI group; token user not in group; deploying to virtual instead of local; wrong repo key.
+
+---
+
+### 28) Scenario: anonymous pull works on lab and security flags it.
+
+**Answer:**  
+Disable anonymous access in Security settings; force authenticated virtual access.
+
+---
+
+### 29) What UI fields matter on a remote repo?
+
+**Answer:**  
+Upstream URL, store/cache locally, proxy, offline mode, includes/excludes, checksum policy.
+
+---
+
+### 30) Build-info — what is it?
+
+**Answer:**  
+Metadata linking a CI build to published modules/dependencies/env. Helps trace “what produced this jar?” (plugin/CI integration; stronger in JFrog tooling).
+
+---
+
+### 31) Replication — when asked?
+
+**Answer:**  
+Copy/cache artifacts between Artifactory sites (DR/multi-region). Mostly commercial/enterprise conversation; concept = geo distribution + availability.
+
+---
+
+### 32) AQL / search — why care?
+
+**Answer:**  
+Artifactory Query Language / search finds artifacts by name/properties for cleanup, promotion, audits.
+
+---
+
+### 33) LDAP/SSO in enterprise?
+
+**Answer:**  
+Wire corporate IdP so humans don’t use local passwords; CI still uses tokens/service accounts.
+
+---
+
+### 34) Properties on artifacts — example?
+
+**Answer:**  
+`git.sha`, `build.number`, `stage=qa` set via UI/REST for traceability and filtered promotion.
+
+---
+
+## I. Full coverage checklist (don’t skip)
+
+- [ ] Install Compose/Linux + first login  
+- [ ] UI: users/groups/tokens/anonymous/base URL  
+- [ ] UI: local/remote/virtual repos  
+- [ ] UI: permission targets + release immutability  
+- [ ] UI: proxy + cleanup/retention  
+- [ ] Maven settings + distributionManagement  
+- [ ] CI deploy + Docker packaging from jar  
+- [ ] Promotion vs rebuild  
+- [ ] Backup/disk/incident response  
+- [ ] OSS vs Pro/Xray honesty  
+
+---
+
+## J. Mock interview (35–40 min)
+
+1. Local/remote/virtual + why virtual  
+2. Full UI bootstrap story  
+3. Maven settings server id  
+4. Permission targets + no anonymous  
+5. Why artifact repos exist beside Git & image registries  
+6. Design CI publish + Docker packaging  
+7. Incident: 401 deploy  
+8. Incident: disk full  
+9. Promotion vs rebuild  
+10. OSS vs Enterprise + Xray/Trivy  
+
+Related: [ui-configuration.md](./ui-configuration.md), [maven-integration.md](./maven-integration.md), [`../maven/artifacts.md`](../maven/artifacts.md)

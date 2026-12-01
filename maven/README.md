@@ -21,8 +21,9 @@ End-to-end Apache Maven for DevOps / Cloud engineers: install, lifecycle, `pom.x
 | 6 | [artifacts.md](./artifacts.md) | Artifact types, why store them, local vs remote repos |
 | 7 | [dockerfile-java.md](./dockerfile-java.md) | Build JAR/WAR → copy into image → multi-stage Dockerfile |
 | 8 | [cicd-integration.md](./cicd-integration.md) | Jenkins / GitHub Actions patterns |
-| 9 | [troubleshooting.md](./troubleshooting.md) | Debug Maven failures |
-| 10 | [interview-questions.md](./interview-questions.md) | Simple → senior scenario questions (5–6+ YOE) |
+| 9 | [advanced-topics.md](./advanced-topics.md) | Wrapper, BOM, Surefire/Failsafe, Enforcer, toolchains, profiles |
+| 10 | [troubleshooting.md](./troubleshooting.md) | Debug Maven failures |
+| 11 | [interview-questions.md](./interview-questions.md) | Foundations → advanced → senior scenarios (5–6+ YOE) |
 
 Related: artifact storage with **JFrog Artifactory** → [`../jfrog/`](../jfrog/)
 

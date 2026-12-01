@@ -17,8 +17,10 @@ End-to-end Docker notes for labs, production bootstrap, and interviews.
 | 5 | [commands.md](./commands.md) | Build/run/images/prune/exec/logs |
 | 6 | [networking.md](./networking.md) | Drivers, DNS, port mapping |
 | 7 | [docker-compose.md](./docker-compose.md) | Multi-container apps |
-| 8 | [troubleshooting.md](./troubleshooting.md) | Debug failures |
-| 9 | [interview-questions.md](./interview-questions.md) | Commands + sample outputs + interviewer expectations |
+| 8 | [volumes-and-persistence.md](./volumes-and-persistence.md) | Named/bind/tmpfs, backup/restore, Compose `-v` danger |
+| 9 | [security-hardening.md](./security-hardening.md) | Non-root, caps, read-only, BuildKit secrets, supply chain |
+| 10 | [troubleshooting.md](./troubleshooting.md) | Debug failures |
+| 11 | [interview-questions.md](./interview-questions.md) | Commands + outputs + advanced scenarios |
 
 **Image scanning (Trivy):** [`../trivy/`](../trivy/) — install, scan, fix, rebuild, rescan, best practices, interview Qs.
 

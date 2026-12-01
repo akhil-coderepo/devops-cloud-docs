@@ -803,6 +803,51 @@ trivy image --severity HIGH,CRITICAL myapp:1.0.0
 
 ---
 
+## Additional advanced scenarios
+
+### 51) tmpfs vs volume?
+
+**Answer:**  
+tmpfs is memory-backed and dies with container (good for secrets/temp). Volumes persist on disk.
+
+```bash
+docker run --rm --tmpfs /tmp:rw,size=64m alpine:3.20.3 df -h /tmp
+```
+
+---
+
+### 52) BuildKit secrets — why not ARG?
+
+**Answer:**  
+ARG/ENV can remain in image history. BuildKit `--secret` mounts secrets only during build.
+
+---
+
+### 53) How do you harden a running container?
+
+**Answer:**  
+Non-root, `--read-only`, `--cap-drop ALL`, `no-new-privileges`, resource limits, no docker.sock, least ports.
+
+Details: [security-hardening.md](./security-hardening.md)
+
+---
+
+### 54) Backup a named volume without stopping knowledge?
+
+**Answer:**  
+Prefer app-consistent dumps for DBs; for files use a helper container tar of the volume. Document RPO/RTO.
+
+Details: [volumes-and-persistence.md](./volumes-and-persistence.md)
+
+---
+
+### 55) init/`tini` — why?
+
+**Answer:**  
+Proper init as PID 1 reaps zombies and forwards signals when app isn’t a perfect PID 1.
+
+---
+
 # Coverage checklist
 
 - [ ] Layers / writable layer / cache  
@@ -810,15 +855,19 @@ trivy image --severity HIGH,CRITICAL myapp:1.0.0
 - [ ] Multi-stage vs multi-container  
 - [ ] ENV / env-file / secrets caution  
 - [ ] exec/logs/inspect/cp  
-- [ ] Volumes / bind mounts / persistence  
+- [ ] Volumes / bind mounts / tmpfs / backup  
 - [ ] Networks / DNS / port mapping  
 - [ ] Compose healthchecks  
 - [ ] Resource limits / OOM 137  
+- [ ] Runtime hardening flags  
+- [ ] BuildKit secrets  
 - [ ] Security + Trivy fix loop  
 
 Related:
 
 - [how-docker-works.md](./how-docker-works.md)  
+- [volumes-and-persistence.md](./volumes-and-persistence.md)  
+- [security-hardening.md](./security-hardening.md)  
 - [commands.md](./commands.md)  
 - [networking.md](./networking.md)  
 - [docker-compose.md](./docker-compose.md)  

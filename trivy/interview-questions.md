@@ -248,6 +248,71 @@ trivy image --severity HIGH,CRITICAL myapp:${GIT_SHA}
 
 ---
 
+### 19) What is an SBOM and how do you generate one with Trivy?
+
+**Answer:**  
+Software Bill of Materials lists components in the image/app. Generate CycloneDX/SPDX for compliance.
+
+```bash
+trivy image --format cyclonedx --output sbom.json app:1.4.2
+```
+
+**Outcome:** `sbom.json` artifact archived in CI.
+
+---
+
+### 20) How do you scan for secrets and misconfigurations?
+
+```bash
+trivy fs --scanners vuln,secret,misconfig .
+trivy config .
+```
+
+**Answer:**  
+Catch hardcoded keys and bad Dockerfile/K8s settings before ship.
+
+---
+
+### 21) When is `.trivyignore` acceptable?
+
+**Answer:**  
+Only with ticketed risk acceptance, owner, expiry, and compensating controls — never as silent permanent mute.
+
+---
+
+### 22) Air-gapped scanning approach?
+
+**Answer:**  
+Download DB on connected host, transfer cache, scan with skip-update flags on offline runner.
+
+---
+
+### 23) Difference between scanning jar vs scanning final image?
+
+**Answer:**  
+Image scan includes OS packages + app libs in the runtime artifact. Jar-only misses base image CVEs. Always scan the image you deploy.
+
+---
+
+### 24) How do Trivy and JFrog Xray compare in interviews?
+
+**Answer:**  
+Both find vulns. Xray integrates tightly into Artifactory policies; Trivy is widely used open scanner in CI for images/IaC/secrets/SBOM. Many orgs use Trivy even without Xray.
+
+---
+
+## Coverage checklist
+
+- [ ] Install + DB update  
+- [ ] image/fs/config scanners  
+- [ ] severity gates `--exit-code 1`  
+- [ ] fix → rebuild → rescan loop  
+- [ ] SBOM export  
+- [ ] secrets + misconfig  
+- [ ] ignore policy discipline  
+- [ ] private registry / offline  
+- [ ] CI report artifacts  
+
 ## Mini mock interview (Trivy)
 
 1. What is Trivy?  
@@ -256,5 +321,10 @@ trivy image --severity HIGH,CRITICAL myapp:${GIT_SHA}
 4. Why pinning beats `:latest`.  
 5. Why multi-stage + golden images help Trivy results.  
 6. What if no fixed version exists?  
+7. Generate SBOM  
+8. Secrets/misconfig scan  
+9. When to use `.trivyignore`  
 
 If you can answer those with commands, you’re ready.
+
+Related: [advanced-scanning.md](./advanced-scanning.md)

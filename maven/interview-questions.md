@@ -280,15 +280,113 @@ mvn help:effective-pom
 
 ---
 
-## F. Mock interview script (30 min)
+## F. Advanced topics (wrapper, BOM, tests, enforcer)
+
+### 26) What is Maven Wrapper and why commit it?
+
+**Answer:**  
+`mvnw` pins Maven version per repo so CI/developers don’t depend on global installs.
+
+```bash
+./mvnw -v
+./mvnw -B clean verify
+```
+
+---
+
+### 27) BOM / import scope?
+
+**Answer:**  
+Imports a version bill (`dependencyManagement` with `scope=import`). Does not add jars until you declare dependencies.
+
+---
+
+### 28) Surefire vs Failsafe?
+
+**Answer:**  
+Surefire = unit (`test`). Failsafe = integration (`integration-test`/`verify`).
+
+```bash
+mvn clean test
+mvn clean verify
+```
+
+---
+
+### 29) Enforcer plugin purpose?
+
+**Answer:**  
+Fails build if JDK/Maven/dependency rules violated — shift-left guardrail.
+
+---
+
+### 30) Toolchains use case?
+
+**Answer:**  
+Run Maven on one JDK while compiling against another via `toolchains.xml`.
+
+---
+
+### 31) `mvn -o` vs `mvn -U`?
+
+**Answer:**  
+`-o` offline (local cache only). `-U` forces update checks for snapshots/releases metadata.
+
+---
+
+### 32) Shade vs Spring Boot repackage?
+
+**Answer:**  
+Both can make fat jars. Boot apps usually use spring-boot-maven-plugin repackage; shade is more general/relocation-focused.
+
+---
+
+### 33) `${revision}` + flatten?
+
+**Answer:**  
+CI sets revision once; flatten publishes resolved POMs without placeholders.
+
+---
+
+### 34) Scenario: flaky only integration tests.
+
+**Answer:**  
+Move to Failsafe, isolate env, retry carefully, don’t skip unit gates, use Testcontainers/profiles.
+
+---
+
+### 35) Scenario: plugin version not pinned and prod build changed.
+
+**Answer:**  
+Pin plugin versions / use pluginManagement; wrapper pins Maven; regenerate lock on purpose.
+
+---
+
+## G. Coverage checklist
+
+- [ ] Lifecycle phases + install vs deploy  
+- [ ] POM properties/scopes/packaging  
+- [ ] settings mirrors/servers  
+- [ ] Artifacts + why Artifactory  
+- [ ] Docker jar packaging / multi-stage  
+- [ ] Wrapper, BOM, Surefire/Failsafe, Enforcer  
+- [ ] Profiles, reactor `-pl/-am`, `-T`  
+- [ ] Troubleshooting `-X`, dependency:tree  
+- [ ] CI verify → deploy → image → Trivy  
+
+---
+
+## H. Mock interview script (35 min)
 
 1. Lifecycle + install vs deploy  
 2. settings.xml credentials matching  
 3. Why artifact repos exist  
 4. Dockerfile for Spring Boot jar  
 5. Dependency conflict debug  
-6. CI flow with Artifactory + Docker + Trivy  
-7. SNAPSHOT vs release policy  
-8. Multi-module performance  
+6. Wrapper + BOM + Enforcer  
+7. Surefire vs Failsafe  
+8. CI flow with Artifactory + Docker + Trivy  
+9. SNAPSHOT vs release policy  
+10. Multi-module performance  
 
-Related: [`../jfrog/`](../jfrog/), [dockerfile-java.md](./dockerfile-java.md), [artifacts.md](./artifacts.md)
+Related: [advanced-topics.md](./advanced-topics.md), [`../jfrog/`](../jfrog/), [dockerfile-java.md](./dockerfile-java.md), [artifacts.md](./artifacts.md)

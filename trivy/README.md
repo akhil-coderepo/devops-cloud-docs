@@ -32,6 +32,7 @@ Trivy answers:
 | [installation.md](./installation.md) | Install Trivy on Linux, Windows, macOS, CI |
 | [scan-images.md](./scan-images.md) | Scan Docker images end-to-end with commands + sample output |
 | [fix-rebuild-rescan.md](./fix-rebuild-rescan.md) | Fix CVEs → rebuild → push → scan again loop |
+| [advanced-scanning.md](./advanced-scanning.md) | SBOM, secrets, misconfig, ignore policy, offline, reports |
 | [best-practices.md](./best-practices.md) | How to avoid vulnerabilities in future |
 | [interview-questions.md](./interview-questions.md) | Trivy + Docker security interview scenarios |
 
