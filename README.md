@@ -13,7 +13,7 @@ Curated, working installation guides for core open-source DevOps tools. Maintain
 |------|--------|---------------------------|----------------------|
 | Jenkins | [`jenkins/`](./jenkins/) | **2.580.3 LTS** | Docker + apt (Ubuntu) |
 | Apache Kafka | [`kafka/`](./kafka/) | **4.4.0** | Docker Compose + binary |
-| Keycloak | [`keycloak/`](./keycloak/) | **26.8.2** | Docker + Quarkus distro |
+| Keycloak | [`keycloak/`](./keycloak/) | **26.8.2** | IAM hub: vs Cognito/cost, Docker/EKS, realms/clients, JWT, UI, interviews |
 | Kong API Gateway | [`kong/`](./kong/) | **3.9.5 (OSS)** | Docker (DB-less + Postgres) |
 | Docker | [`docker/`](./docker/) | **Engine 29.10.1** (full hub) | Layers, golden images, multi-stage, install, Compose, interviews w/ commands+outputs |
 | Trivy | [`trivy/`](./trivy/) | Image CVE scanning | Install, scan, fix→rebuild→rescan, best practices, interview Qs |
