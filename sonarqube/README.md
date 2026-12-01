@@ -13,16 +13,16 @@
 
 | # | File | What’s inside |
 |---|------|----------------|
-| 1 | [guide.md](./guide.md) | Use cases & problem statements · architecture · Docker/local install · UI setup (projects, duplication, vulnerabilities, quality gates) · Java / Node.js / Python analysis · local testing · **CI/CD** (Jenkins, GitHub Actions, GitLab) · tokens · troubleshooting |
+| 1 | [guide.md](./guide.md) | Use cases · **system requirements** · **ZIP/binary + Docker + cloud VM** installs (UI works local *and* cloud) · UI · Java/Node/Python · CI/CD · troubleshooting |
 | 2 | [interview-questions.md](./interview-questions.md) | Basic → detailed → programmatic interview bank |
 
 ---
 
 ## Suggested study order
 
-1. Problem statement + architecture (start of `guide.md`)  
-2. Run SonarQube locally (Docker) + first login / UI tour  
-3. Analyze a sample Java, then Node, then Python project  
+1. Requirements + install paths in `guide.md` §4 (ZIP **and** Docker; local **and** cloud)  
+2. Bring UI up → first login  
+3. Analyze Java, then Node, then Python  
 4. Wire CI quality gate  
 5. Drill `interview-questions.md` out loud  
 
@@ -30,10 +30,11 @@
 
 ## Quick lab checklist
 
+- [ ] Can state CPU/RAM/disk/Java/Postgres requirements  
+- [ ] Installed via **Docker** *or* **ZIP** at least once  
+- [ ] Know UI works on localhost **without** cloud; cloud VM = shared access  
+- [ ] Cloud: SG/NSG for 9000/443 + Server base URL set  
 - [ ] SonarQube up on `:9000`; password changed  
-- [ ] Created project + token  
-- [ ] Ran scanner for at least one language (Java / Node / Python)  
-- [ ] Explained Bugs vs Vulnerabilities vs Code Smells vs Duplications  
-- [ ] Quality Gate failed intentionally then fixed  
-- [ ] CI job posts analysis and waits for gate  
-- [ ] Answered: can two projects share the same **project key**? (**No**)  
+- [ ] Created project + token; scanned one language  
+- [ ] Quality Gate + CI wait  
+- [ ] Duplicate **project keys** not allowed  

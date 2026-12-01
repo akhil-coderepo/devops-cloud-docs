@@ -36,6 +36,15 @@ Progression: **Basic → Detailed → Programmatic / scenario**. Pair with [guid
 **Q10. Community Build vs commercial SonarQube Server?**  
 **A:** Community Build is free self-managed core. Commercial adds deeper branch/PR features, scale, advanced security, support — depending on edition.
 
+**Q10b. Do I need cloud to use the SonarQube UI?**  
+**A:** **No.** UI is the web app on port 9000. Local Docker/ZIP → `http://localhost:9000`. Cloud VM → same UI on the VM IP/DNS for the team/CI.
+
+**Q10c. ZIP/binary vs Docker — which is required?**  
+**A:** Neither is mandatory. Both are official. ZIP needs JDK 21+ on the host; Docker bundles the runtime. Sonar often recommends Docker/Helm; interviews expect you to know both.
+
+**Q10d. Typical small-install hardware?**  
+**A:** ~2 CPU, 4 GB RAM min / 8 GB recommended, ~30 GB disk, ≥10% free, Postgres for non-demo, Linux `vm.max_map_count=262144`.
+
 ---
 
 ## B. Detailed
@@ -96,6 +105,15 @@ docker run -d --name sonarqube -p 9000:9000 \
   -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true \
   sonarqube:26.11.0.134175-community
 ```
+
+**Q26b. ZIP start command (Linux)?**  
+
+```bash
+sudo -u sonarqube /opt/sonarqube/bin/linux-x86-64/sonar.sh start
+```
+
+**Q26c. Cloud UI not opening — first checks?**  
+**A:** VM running; Sonar process/container up; SG/NSG/ufw allows 9000; browsing correct public IP; Server base URL; `curl -I http://IP:9000` from laptop.
 
 **Q27. Maven analyze with gate wait?**  
 

@@ -11,7 +11,7 @@ One continuous guide: why SonarQube exists, install, UI, Java / Node / Python an
 - [1. Use case & problem statements](#1-use-case--problem-statements)
 - [2. What SonarQube is (and is not)](#2-what-sonarqube-is-and-is-not)
 - [3. Architecture & key terms](#3-architecture--key-terms)
-- [4. Install SonarQube (Docker local lab)](#4-install-sonarqube-docker-local-lab)
+- [4. Install SonarQube — requirements, ZIP, Docker, cloud](#4-install-sonarqube--requirements-zip-docker-cloud)
 - [5. First login & UI setup](#5-first-login--ui-setup)
 - [6. Projects, keys, duplicates](#6-projects-keys-duplicates)
 - [7. Tokens & how analysis reaches the server](#7-tokens--how-analysis-reaches-the-server)
@@ -111,15 +111,210 @@ Developer laptop / CI agent
 
 ---
 
-## 4. Install SonarQube (Docker local lab)
+## 4. Install SonarQube — requirements, ZIP, Docker, cloud
 
-### Prerequisites
+### 4.0 Clear this first (local vs cloud vs UI)
 
-- Docker Desktop / Docker Engine  
-- **At least 2 GB RAM** for the container (4 GB+ comfortable)  
-- Ports: **9000** free  
+**You do NOT need cloud only to use the UI.**
 
-### Option A — Quick start (embedded DB — demo only)
+| Where SonarQube runs | UI works? | Who can open it |
+|----------------------|-----------|-----------------|
+| **Laptop / local Docker / local ZIP** | Yes — `http://localhost:9000` | Only you (unless you port-forward) |
+| **Cloud VM** (AWS EC2 / Azure VM / GCP) | Yes — `http://PUBLIC_OR_PRIVATE_IP:9000` or HTTPS via LB | Team + CI (if SG/NSG allows) |
+| **SonarCloud (SaaS)** | Yes — sonarcloud.io | Org in the cloud product |
+
+- **Local install** = learn UI, run scanners from your machine, interview demos.  
+- **Cloud install** = shared server for the team, CI runners, always-on URL. Same SonarQube, different host.  
+- **UI is always the SonarQube web app** on port **9000** (or behind reverse proxy 443). Cloud is optional for sharing, not a special “UI mode.”
+
+```text
+Same product:
+  [ZIP or Docker on laptop] ──UI──▶ browser localhost:9000
+  [ZIP or Docker on cloud VM] ──UI──▶ browser http://vm-ip:9000
+  [CI scanners] ──analyze──▶ whichever server URL you configured
+```
+
+---
+
+### 4.1 System requirements
+
+Official baseline for **SonarQube Community Build** server host (start here; monitor and grow):
+
+| Item | Small scale (about ≤ 1M LOC) | Larger (toward tens of M LOC) |
+|------|------------------------------|-------------------------------|
+| **OS** | Linux x64/ARM64, Windows x64, macOS x64/ARM64 | Same |
+| **CPU** | **2 cores** (64-bit) | **4 cores** |
+| **RAM** | **4 GB** minimum to start; **8 GB** recommended for real use | **16 GB** |
+| **Disk** | **~30 GB**+ for data/indexes | More as history grows |
+| **Free disk** | Keep **≥ 10% free** (Elasticsearch watermark) | Same |
+| **Java (ZIP install)** | **JDK 21** (or newer supported, e.g. 25 per current Sonar docs) | Same |
+| **Database** | Embedded **H2 = demo only** | External **PostgreSQL 15–18** (preferred), or supported MSSQL/Oracle |
+| **DB host (separate, suggested)** | — | ~**2 vCPU, 8 GB RAM, 30 GB** tablespace (RDS/`db.t3.large`-class is fine to start) |
+| **Network port** | **9000/tcp** (web); DB port to Postgres (5432) | Same + HTTPS 443 if proxied |
+| **Linux kernel (important)** | `vm.max_map_count` ≥ **262144** for Elasticsearch | Same |
+
+```bash
+# Check / set on Linux host (ZIP or Docker host)
+sysctl vm.max_map_count
+sudo sysctl -w vm.max_map_count=262144
+echo 'vm.max_map_count=262144' | sudo tee -a /etc/sysctl.conf
+```
+
+**Not supported / avoid for production Sonar:** platforms where ES Linux prerequisites can’t be met (e.g. some serverless app hosts like App Runner / Fargate-style limits — use a normal VM or K8s with proper settings).
+
+**Scanner machine** (laptop/CI): needs network to Sonar URL + language toolchain (JDK/Maven, Node, Python). Scanner Java is separate from server Java.
+
+---
+
+### 4.2 Install choices — ZIP/binary vs Docker vs Helm
+
+| Method | What it is | Use when |
+|--------|------------|----------|
+| **ZIP / “binary” distribution** | Official zip → extract → `bin/.../sonar.sh` | Traditional Linux VM, no Docker, full control of files |
+| **Docker / Compose** | Official image `sonarqube:…-community` | Fastest lab; common on cloud VMs too; Sonar **recommends** Docker/Helm over ZIP for many setups |
+| **Helm (Kubernetes)** | Official chart | Cluster already exists; production K8s |
+| **SonarCloud** | SaaS — you don’t install the server | No server ops; GitHub/GitLab/Azure DevOps org |
+
+**Do you need Docker?**  
+**No.** ZIP works. Docker is optional but usually easier (Java + process wiring bundled). For interviews: know **both** ZIP and Docker paths.
+
+**Pinned lab version:** `26.11.0.134175` · image `sonarqube:26.11.0.134175-community`  
+Download ZIP from Sonar’s distribution site when doing binary install (same version).
+
+---
+
+### 4.3 Path A — ZIP / binary install on Linux (local or cloud VM)
+
+Works on a **local Linux machine** or a **cloud VM**. Steps are the same; only the IP you browse changes.
+
+#### A1. Prepare OS packages
+
+```bash
+# Ubuntu/Debian example
+sudo apt update
+sudo apt install -y openjdk-21-jdk unzip curl wget
+java -version    # must show 21+
+
+# Create service user
+sudo useradd -r -s /bin/false sonarqube || true
+```
+
+#### A2. Elasticsearch / kernel prerequisites
+
+```bash
+sudo sysctl -w vm.max_map_count=262144
+echo 'vm.max_map_count=262144' | sudo tee -a /etc/sysctl.conf
+
+# Optional but common
+echo 'fs.file-max=65536' | sudo tee -a /etc/sysctl.conf
+sudo sysctl -p
+```
+
+#### A3. Install PostgreSQL (team / cloud — skip only for throwaway H2 demo)
+
+```bash
+sudo apt install -y postgresql postgresql-contrib
+sudo -u postgres psql <<'SQL'
+CREATE USER sonar WITH ENCRYPTED PASSWORD 'sonar';
+CREATE DATABASE sonarqube OWNER sonar;
+GRANT ALL PRIVILEGES ON DATABASE sonarqube TO sonar;
+SQL
+```
+
+(On cloud, prefer managed Postgres: RDS / Azure Database / Cloud SQL — then only set JDBC URL.)
+
+#### A4. Download and extract SonarQube ZIP
+
+```bash
+cd /opt
+sudo wget https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-26.11.0.134175.zip
+sudo unzip sonarqube-26.11.0.134175.zip
+sudo mv sonarqube-26.11.0.134175 sonarqube
+sudo chown -R sonarqube:sonarqube /opt/sonarqube
+```
+
+#### A5. Configure database (edit properties)
+
+File: `/opt/sonarqube/conf/sonar.properties`
+
+```properties
+sonar.jdbc.username=sonar
+sonar.jdbc.password=sonar
+sonar.jdbc.url=jdbc:postgresql://localhost:5432/sonarqube
+# If UI will be reached by DNS name later:
+# sonar.web.host=0.0.0.0
+# sonar.web.port=9000
+```
+
+Uncomment/set JDBC lines per your Sonar version’s property names (same intent: user, password, URL).
+
+#### A6. Start SonarQube
+
+```bash
+# Linux-x86-64 example
+sudo -u sonarqube /opt/sonarqube/bin/linux-x86-64/sonar.sh start
+sudo -u sonarqube /opt/sonarqube/bin/linux-x86-64/sonar.sh status
+
+# Logs
+tail -f /opt/sonarqube/logs/sonar.log
+# Wait until you see SonarQube is operational (wording may vary)
+```
+
+Stop / restart:
+
+```bash
+sudo -u sonarqube /opt/sonarqube/bin/linux-x86-64/sonar.sh stop
+sudo -u sonarqube /opt/sonarqube/bin/linux-x86-64/sonar.sh restart
+```
+
+#### A7. Open the UI
+
+- Local: http://localhost:9000  
+- Cloud VM: http://`<public-ip>`:9000 (after opening SG/NSG — see 4.5)
+
+Default login: **admin** / **admin** → change password.
+
+#### A8. Optional systemd unit (cloud VM stays up after reboot)
+
+```bash
+sudo tee /etc/systemd/system/sonarqube.service <<'EOF'
+[Unit]
+Description=SonarQube
+After=network.target postgresql.service
+
+[Service]
+Type=forking
+User=sonarqube
+Group=sonarqube
+ExecStart=/opt/sonarqube/bin/linux-x86-64/sonar.sh start
+ExecStop=/opt/sonarqube/bin/linux-x86-64/sonar.sh stop
+LimitNOFILE=65536
+LimitNPROC=4096
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now sonarqube
+sudo systemctl status sonarqube
+```
+
+---
+
+### 4.4 Path B — Docker install (local or cloud VM)
+
+Sonar’s common recommendation for many installs. **Same image** on laptop or cloud.
+
+#### B1. Prerequisites
+
+- Docker Engine (Linux cloud VM) or Docker Desktop (Windows/macOS laptop)  
+- Host RAM ideally **8 GB+** for comfortable use; **4 GB** absolute floor for tiny demos  
+- Port **9000** free  
+- On Linux: set `vm.max_map_count=262144` (see 4.1)
+
+#### B2. Demo only — single container + embedded DB
 
 ```bash
 docker pull sonarqube:26.11.0.134175-community
@@ -128,22 +323,17 @@ docker run -d --name sonarqube \
   -p 9000:9000 \
   -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true \
   sonarqube:26.11.0.134175-community
-```
 
-Wait until healthy:
-
-```bash
 docker logs -f sonarqube
-# look for: SonarQube is operational
+# wait for operational
 ```
 
-Open: http://localhost:9000
+UI: http://localhost:9000 (or cloud VM IP:9000).  
+**H2 inside = evaluation only.**
 
-> Embedded H2 is for evaluation. **Do not use H2 for team/production.**
+#### B3. Recommended — Docker Compose + PostgreSQL
 
-### Option B — Docker Compose + PostgreSQL (recommended lab)
-
-Create `docker-compose.yml`:
+`docker-compose.yml`:
 
 ```yaml
 services:
@@ -188,30 +378,121 @@ volumes:
 ```bash
 docker compose up -d
 docker compose logs -f sonarqube
+curl -I http://localhost:9000
 ```
 
-### Linux host notes (if not using Docker)
+On a **cloud VM**, after Compose is up, open http://`<vm-ip>`:9000 (firewall rules in 4.5).
 
-- Official ZIP needs a supported **Java** runtime for the server (follow current Sonar docs; Java 21 path is the modern requirement).  
-- Production needs Postgres + proper `vm.max_map_count` for Elasticsearch (Sonar embeds search).  
-- For interviews, Docker Compose is the clean story.
+---
 
-### Verify
+### 4.5 Path C — Install on cloud so the team uses the UI
+
+Goal: SonarQube on a VM; browsers and CI use `http(s)://sonar.company...`.
+
+#### C1. Create the VM
+
+| Cloud | Suggested start |
+|-------|-----------------|
+| **AWS** | EC2 Ubuntu 22.04/24.04, **t3.large** (2 vCPU / 8 GB) or larger, 30+ GB disk |
+| **Azure** | Ubuntu VM, **Standard_B2ms** or **D2s_v5**-class, 30+ GB OS disk |
+| **GCP** | e2-standard-2 (2 vCPU / 8 GB), 30+ GB disk |
+
+Attach or use managed Postgres when possible (RDS / Azure DB / Cloud SQL).
+
+#### C2. Network / firewall (required for UI)
+
+| Rule | Purpose |
+|------|---------|
+| Inbound **22** from your IP / bastion | SSH admin |
+| Inbound **9000** from office VPN / CI subnet (not whole internet if avoidable) | Sonar UI + scanner API |
+| Or **443** only + reverse proxy | Production-style HTTPS |
+| DB **5432** only from Sonar VM SG | Postgres |
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" http://localhost:9000
-# 200 when up
-docker ps --filter name=sonarqube
+# Example on the VM if using ufw
+sudo ufw allow 22/tcp
+sudo ufw allow 9000/tcp
+sudo ufw enable
+```
+
+Cloud console: add the same ports on **Security Group / NSG**.
+
+#### C3. Pick install method on the VM
+
+1. SSH into VM  
+2. Set `vm.max_map_count`  
+3. Either:
+   - **Docker Compose + Postgres** (section 4.4 B3), or  
+   - **ZIP + Postgres** (section 4.3)  
+4. Open UI at `http://<public-ip>:9000` → admin password change  
+5. **Administration → Configuration → General → Server base URL** = `http://<public-ip>:9000` or your DNS name  
+
+#### C4. DNS + HTTPS (team production shape)
+
+```text
+DNS: sonar.example.com → VM or Load Balancer
+TLS: nginx/Caddy/ALB terminates HTTPS → proxy_pass http://127.0.0.1:9000
+```
+
+Then scanners use:
+
+```bash
+export SONAR_HOST_URL=https://sonar.example.com
+```
+
+#### C5. Verify from your laptop
+
+```bash
+curl -I http://<vm-ip>:9000
+# Browser: login UI
+# From CI: same URL + token
+```
+
+#### C6. Cloud checklist
+
+- [ ] VM sized ≥ 2 vCPU / 8 GB RAM  
+- [ ] `vm.max_map_count=262144`  
+- [ ] Postgres (managed or on VM) — not H2  
+- [ ] SG/NSG allows 9000/443 from trusted sources  
+- [ ] Server base URL set in UI  
+- [ ] Token created; CI secrets store `SONAR_HOST_URL` + `SONAR_TOKEN`  
+- [ ] Snapshots / backups for data volumes + DB  
+
+---
+
+### 4.6 Which path should you use?
+
+| Goal | Path |
+|------|------|
+| Learn UI today on laptop | Docker Compose (4.4) or ZIP (4.3) **locally** |
+| Interview “how do you install?” | Mention **requirements** + **ZIP and Docker** + **Postgres** |
+| Team shared UI + CI | **Cloud VM** (4.5) with Docker or ZIP |
+| No server to manage | SonarCloud SaaS |
+
+---
+
+### 4.7 Verify install (any path)
+
+```bash
+curl -s -o /NUL -w "%{http_code}\n" http://localhost:9000        # Windows-friendly
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:9000  # Linux/macOS
+# Expect 200 when up
+
+docker ps --filter name=sonarqube    # if Docker
+sudo systemctl status sonarqube      # if systemd ZIP
 ```
 
 ---
 
 ## 5. First login & UI setup
 
-1. Browse to http://localhost:9000  
+Works the same on **local** or **cloud** — only the URL host changes (`localhost` vs VM IP / DNS).
+
+1. Browse to http://localhost:9000 **or** http://`<cloud-vm-ip>`:9000  
 2. Login: **admin** / **admin**  
 3. Forced **password change** — set a strong lab password  
-4. Optional: create non-admin users later under **Administration → Security → Users**
+4. Optional: create non-admin users later under **Administration → Security → Users**  
+5. Cloud/team: set **Server base URL** under Administration → Configuration → General
 
 ### UI map (where to click)
 
@@ -681,7 +962,7 @@ docker exec -it sonarqube bash   # if image allows
 
 ## 16. Interview soundbites
 
-> SonarQube is continuous static analysis with a **Quality Gate** in CI. I run Community Build in Docker with Postgres, create a unique **project key**, analyze with Maven plugin or SonarScanner for Node/Python, import coverage, and fail the pipeline with `sonar.qualitygate.wait=true`. Duplicate **keys** aren’t allowed — re-scan updates the same project. UI separates bugs, vulnerabilities, smells, hotspots, and duplication measures.
+> SonarQube is continuous static analysis with a **Quality Gate** in CI. The **UI is just port 9000** — local or cloud VM; cloud is for shared access, not a separate product mode. I can install via **ZIP (JDK 21+) or Docker**, always with **Postgres** outside demos, size the host (~2 vCPU/8 GB to start), set `vm.max_map_count`, and open SG/NSG for team use. Unique **project key**, Maven/scanner analysis, `sonar.qualitygate.wait=true` in CI.
 
 ---
 
