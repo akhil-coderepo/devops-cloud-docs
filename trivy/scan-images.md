@@ -41,7 +41,7 @@ Total: 12 (UNKNOWN: 0, LOW: 3, MEDIUM: 5, HIGH: 3, CRITICAL: 1)
 └───────────────┴────────────────┴──────────┴──────────────┴───────────────────┴───────────────┘
 ```
 
-### How to read this (simple English)
+### How to read this 
 
 | Column | Meaning |
 |--------|---------|

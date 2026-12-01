@@ -28,7 +28,7 @@ Meaning: image is **not** ready for production.
 
 ---
 
-## 2. Understand the finding (simple English)
+## 2. Understand the finding
 
 Ask yourself:
 

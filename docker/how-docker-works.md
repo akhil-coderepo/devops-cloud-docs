@@ -1,6 +1,6 @@
 # How Docker Works — Layers, Golden Images, Multi-Stage, Version Pinning
 
-Read this when you want the **big picture** in simple English: what Docker is doing under the hood, why images are layered, what a “golden image” is, how multi-stage builds work, and why you should **never use `:latest` in real work**.
+Read this when you want the **big picture**: what Docker is doing under the hood, why images are layered, what a “golden image” is, how multi-stage builds work, and why you should **never use `:latest` in real work**.
 
 ---
 

@@ -1,6 +1,6 @@
 # JFrog Artifactory Interview Questions (5–6+ YOE DevOps/Cloud)
 
-Each question: **simple answer**, **what they expect**, **commands**, **outcome**.
+Each question: **answer**, **what they expect**, **commands**, **outcome**.
 
 ---
 
@@ -8,7 +8,7 @@ Each question: **simple answer**, **what they expect**, **commands**, **outcome*
 
 ### 1) What is Artifactory?
 
-**Simple answer:**  
+**Answer:**  
 A binary repository manager — a governed store for build outputs (jars, wars, packages, sometimes containers) with versioning, auth, and promotion workflows.
 
 **Expects:** Not “just a file server.”
@@ -23,7 +23,7 @@ curl -H "Authorization: Bearer $TOKEN" https://HOST/artifactory/api/system/ping
 
 ### 2) OSS vs Enterprise — what do you say?
 
-**Simple answer:**  
+**Answer:**  
 OSS is fine for learning core repo concepts. Commercial editions add broader package support, HA, vendor support, and security products like Xray. Always check the feature matrix for the version in use.
 
 **Expects:** Honest edition awareness.
@@ -32,7 +32,7 @@ OSS is fine for learning core repo concepts. Commercial editions add broader pac
 
 ### 3) Local vs remote vs virtual repo?
 
-**Simple answer:**  
+**Answer:**  
 Local = we publish. Remote = proxy/cache upstream. Virtual = single endpoint aggregating others.
 
 **Expects:** Diagram-level clarity.
@@ -41,7 +41,7 @@ Local = we publish. Remote = proxy/cache upstream. Virtual = single endpoint agg
 
 ### 4) Why not use Git for binaries?
 
-**Simple answer:**  
+**Answer:**  
 Git is for source. Binaries are large, opaque, and need different retention/promotion/RBAC. Artifact repos are built for that.
 
 ---
@@ -50,7 +50,7 @@ Git is for source. Binaries are large, opaque, and need different retention/prom
 
 ### 5) How should releases be versioned?
 
-**Simple answer:**  
+**Answer:**  
 Immutable semver/release tags; never overwrite `1.4.2`. SNAPSHOTS only in snapshot repos.
 
 **Expects:** Immutability + supply chain hygiene.
@@ -59,14 +59,14 @@ Immutable semver/release tags; never overwrite `1.4.2`. SNAPSHOTS only in snapsh
 
 ### 6) Why store Maven artifacts if we also push Docker images?
 
-**Simple answer:**  
+**Answer:**  
 Shared libraries, non-container deploy paths, audit of the exact jar that went into an image, rebuild independence.
 
 ---
 
 ### 7) What metadata accompanies a Maven publish?
 
-**Simple answer:**  
+**Answer:**  
 Jar/war + POM (+ checksums). Consumers need GAV metadata, not only a naked jar.
 
 ---
@@ -75,7 +75,7 @@ Jar/war + POM (+ checksums). Consumers need GAV metadata, not only a naked jar.
 
 ### 8) How does CI authenticate?
 
-**Simple answer:**  
+**Answer:**  
 Access token in CI secrets; least-privilege deploy user; no personal admin passwords.
 
 ```bash
@@ -87,7 +87,7 @@ curl -H "Authorization: Bearer $ARTIFACTORY_TOKEN" \
 
 ### 9) Server id mismatch problem?
 
-**Simple answer:**  
+**Answer:**  
 Maven maps credentials by `<server><id>`. If POM repo id ≠ settings server id, deploy gets 401.
 
 **Expects:** You’ve been burned by this and can explain it.
@@ -96,7 +96,7 @@ Maven maps credentials by `<server><id>`. If POM repo id ≠ settings server id,
 
 ### 10) How do you limit who can delete production artifacts?
 
-**Simple answer:**  
+**Answer:**  
 Permission targets: developers read, CI deploy, only release managers delete/overwrite (ideally overwrite denied).
 
 ---
@@ -121,7 +121,7 @@ mvn -B clean deploy
 
 ### 12) Scenario: builds suddenly hit Maven Central directly and get rate-limited.
 
-**Simple answer:**  
+**Answer:**  
 Mirror config missing in CI settings; fix virtual mirror; cache via remote repo.
 
 ```bash
@@ -147,14 +147,14 @@ feature → snapshot repo → CI verify → release version to staging local →
 
 ### 15) Artifactory vs container registry — overlap?
 
-**Simple answer:**  
+**Answer:**  
 Different primary jobs. Artifactory (Maven/generic packages) vs ECR/GHCR/ACR (images). Some platforms unify; many companies run both.
 
 ---
 
 ### 16) How does promotion differ from rebuild?
 
-**Simple answer:**  
+**Answer:**  
 Promotion moves/qualifies the **same bits**. Rebuild may produce different bits (new dependency resolution). Prefer promote for releases.
 
 ---
@@ -172,21 +172,21 @@ du -sh /data/artifactory
 
 ### 18) How do you backup Artifactory?
 
-**Simple answer:**  
+**Answer:**  
 Backup data volumes + DB (if external), config export, periodically test restore. Don’t rely on only VM snapshots without app consistency.
 
 ---
 
 ### 19) Where does Xray/Trivy fit?
 
-**Simple answer:**  
+**Answer:**  
 Xray integrates deeply with JFrog. Trivy often scans resulting Docker images/filesystems even if Xray isn’t licensed. See [`../trivy/`](../trivy/).
 
 ---
 
 ### 20) Scenario: Developer asks for anonymous write to speed up demos.
 
-**Simple answer:**  
+**Answer:**  
 Reject for shared environments. Offer tokenized CI or personal sandbox repo with quotas.
 
 ---

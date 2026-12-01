@@ -2,7 +2,7 @@
 
 Format for each item:
 
-- **Simple answer**
+- **Answer**
 - **What interviewer expects**
 - **Commands / example**
 - **Outcome**
@@ -13,7 +13,7 @@ Format for each item:
 
 ### 1) What is Maven in one minute?
 
-**Simple answer:**  
+**Answer:**  
 Maven is a Java build tool that compiles code, runs tests, packages jars/wars, manages dependencies, and can deploy artifacts to a repository using a POM.
 
 **Expects:** Build + dependency + lifecycle awareness.
@@ -29,7 +29,7 @@ mvn clean package
 
 ### 2) Explain GAV coordinates.
 
-**Simple answer:**  
+**Answer:**  
 GroupId + ArtifactId + Version uniquely identify an artifact in repositories.
 
 **Expects:** How repos are addressed.
@@ -42,7 +42,7 @@ com.example:payments-api:1.4.2
 
 ### 3) Default lifecycle phases you use in CI?
 
-**Simple answer:**  
+**Answer:**  
 `validate → compile → test → package → verify → install → deploy`. CI usually `clean verify` or `package`, then `deploy` for publishing.
 
 ```bash
@@ -55,7 +55,7 @@ mvn clean verify
 
 ### 4) `install` vs `deploy`?
 
-**Simple answer:**  
+**Answer:**  
 `install` → local `~/.m2`. `deploy` → remote Artifactory/Nexus.
 
 **Expects:** Local vs remote distinction (very common filter question).
@@ -64,7 +64,7 @@ mvn clean verify
 
 ### 5) SNAPSHOT vs release?
 
-**Simple answer:**  
+**Answer:**  
 SNAPSHOT is mutable during development. Release versions should be immutable.
 
 **Expects:** Prod doesn’t depend on floating SNAPSHOTS.
@@ -73,7 +73,7 @@ SNAPSHOT is mutable during development. Release versions should be immutable.
 
 ### 6) What is `settings.xml` for?
 
-**Simple answer:**  
+**Answer:**  
 Environment config: mirrors, proxies, credentials (`servers`), localRepository. Not project source of truth.
 
 ```bash
@@ -84,7 +84,7 @@ mvn help:effective-settings
 
 ### 7) Why pin plugin and dependency versions?
 
-**Simple answer:**  
+**Answer:**  
 Reproducibility. Unpinned plugins can change builds months later.
 
 ---
@@ -93,7 +93,7 @@ Reproducibility. Unpinned plugins can change builds months later.
 
 ### 8) What artifacts does Maven produce?
 
-**Simple answer:**  
+**Answer:**  
 Primarily jar/war/ear + pom metadata (+ optional sources/javadoc).
 
 ```bash
@@ -104,7 +104,7 @@ ls target/*.jar
 
 ### 9) Why store artifacts in Artifactory instead of only Jenkins workspace?
 
-**Simple answer:**  
+**Answer:**  
 Promotion, reuse, audit, rollback, sharing libraries, ephemeral agents.
 
 **Expects:** Systems thinking beyond “build server disk”.
@@ -113,7 +113,7 @@ Promotion, reuse, audit, rollback, sharing libraries, ephemeral agents.
 
 ### 10) Why not copy the whole project into a Docker image?
 
-**Simple answer:**  
+**Answer:**  
 Image should be runtime-only. Copying workspace bloats size and leaks tooling/tests/secrets. Copy the built jar onto a JRE base.
 
 ```dockerfile
@@ -124,7 +124,7 @@ COPY target/app.jar /app/app.jar
 
 ### 11) How does Docker use the Maven artifact?
 
-**Simple answer:**  
+**Answer:**  
 Base JRE layers + new layer with jar + entrypoint `java -jar`.
 
 ```bash
@@ -136,7 +136,7 @@ docker image history app:1.4.2
 
 ### 12) Multi-stage Maven Dockerfile vs CI-built jar?
 
-**Simple answer:**  
+**Answer:**  
 Multi-stage builds inside Docker; CI-built jar separates concerns and reuses the same binary for Artifactory + image. Both valid.
 
 **Expects:** Tradeoff discussion, not dogma.
@@ -157,14 +157,14 @@ mvn dependency:tree -Dverbose
 
 ### 14) What is `dependencyManagement`?
 
-**Simple answer:**  
+**Answer:**  
 Parent-managed versions for children without forcing the dependency itself until declared.
 
 ---
 
 ### 15) Scope `provided` vs `compile`?
 
-**Simple answer:**  
+**Answer:**  
 `provided` needed at compile, supplied by platform at runtime (e.g., servlet API on Tomcat).
 
 ---
@@ -173,7 +173,7 @@ Parent-managed versions for children without forcing the dependency itself until
 
 ### 16) Scenario: `mvn deploy` returns 401.
 
-**Simple answer:**  
+**Answer:**  
 Credentials wrong or `<server><id>` doesn’t match repository id; or RBAC denies deploy.
 
 ```bash
@@ -195,21 +195,21 @@ mvn -X clean package
 
 ### 18) Scenario: App dies in container with `NoSuchMethodError`.
 
-**Simple answer:**  
+**Answer:**  
 Likely dependency version conflict packaged into fat jar / classpath. Compare `dependency:tree` and runtime classpath.
 
 ---
 
 ### 19) Scenario: You must support both VM jar deploy and Kubernetes image deploy.
 
-**Simple answer:**  
+**Answer:**  
 Publish jar to Artifactory; build image from same jar/commit; promote both with same version; deploy path differs by runtime.
 
 ---
 
 ### 20) Scenario: Leadership asks “can we delete Artifactory if we have ECR/GHCR?”
 
-**Simple answer:**  
+**Answer:**  
 If only containerized apps and no shared Maven libs, maybe. If internal libraries / non-container consumers / compliance on binaries exist, keep a Maven repo. Many orgs keep both.
 
 ---
@@ -226,7 +226,7 @@ mvn -T 1C -pl api -am clean verify
 
 ### 22) Scenario: Release jar overwritten in repo.
 
-**Simple answer:**  
+**Answer:**  
 Repository should deny re-deploy of same release version. Enforce immutability in Artifactory; use unique versions.
 
 ---
@@ -255,7 +255,7 @@ trivy image --exit-code 1 --severity HIGH,CRITICAL app:1.4.2
 
 ### 25) Explain effective POM.
 
-**Simple answer:**  
+**Answer:**  
 POM after inheritance + profiles + defaults merged.
 
 ```bash

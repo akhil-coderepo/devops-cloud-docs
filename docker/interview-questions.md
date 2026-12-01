@@ -2,7 +2,7 @@
 
 How to read each question:
 
-1. **Simple answer** — understand in one read  
+1. **Answer** — understand in one read  
 2. **What interviewer expects** — the point they are testing  
 3. **Commands** — what you should type  
 4. **Example output / outcome** — what success looks like  
@@ -13,7 +13,7 @@ Also study: [how-docker-works.md](./how-docker-works.md) and [`../trivy/`](../tr
 
 ## 1) Container vs VM
 
-**Simple answer:**  
+**Answer:**  
 A VM includes a full guest operating system. A container shares the host’s Linux kernel and isolates the app with namespaces and cgroups. Containers are lighter and start faster.
 
 **Interviewer expects:** Isolation model + density/startup tradeoff.
@@ -34,7 +34,7 @@ You just ran an isolated process without booting a full VM.
 
 ## 2) What happens on `docker run nginx`?
 
-**Simple answer:**  
+**Answer:**  
 Docker checks for the image, pulls if missing, creates a container from image layers, adds a writable layer, attaches networking, and starts the process.
 
 **Interviewer expects:** Pull → create → network → start story.
@@ -61,7 +61,7 @@ curl -I http://127.0.0.1:8080
 
 ## 3) What is an image layer?
 
-**Simple answer:**  
+**Answer:**  
 An image is a stack of read-only layers (usually one per Dockerfile instruction). Containers add one writable layer on top. Unchanged layers are reused (cache + disk savings).
 
 **Interviewer expects:** Read-only stack + writable container layer + cache.
@@ -83,7 +83,7 @@ IMAGE     CREATED       CREATED BY                                     SIZE
 
 ## 4) Why is my container disk almost free at start but image is large?
 
-**Simple answer:**  
+**Answer:**  
 The large image layers are shared. A new container mostly adds a small writable layer until the app writes lots of data.
 
 ```bash
@@ -98,7 +98,7 @@ docker ps -s
 
 ## 5) Docker Engine vs containerd vs runc
 
-**Simple answer:**  
+**Answer:**  
 `dockerd` is the Docker API/service you talk to. `containerd` manages images/containers. `runc` creates the actual Linux container.
 
 **Interviewer expects:** You know Docker is a stack, not one magic binary.
@@ -114,7 +114,7 @@ docker info
 
 ## 6) Why avoid `:latest`?
 
-**Simple answer:**  
+**Answer:**  
 `:latest` can change without you noticing. Builds become non-reproducible and prod can break after a re-pull. Always pin versions (and digests in production).
 
 **Interviewer expects:** Reproducibility + safer rollbacks.
@@ -134,7 +134,7 @@ docker image inspect nginx:1.27.3-alpine --format '{{.Id}}'
 
 ## 7) What is a golden Docker image?
 
-**Simple answer:**  
+**Answer:**  
 A company-approved, version-pinned, scanned base image that teams must start from. It reduces random bases and centralizes patching.
 
 **Interviewer expects:** Standardization + security baseline story.
@@ -153,7 +153,7 @@ trivy image ghcr.io/my-org/golden/python:3.12.7-2026.11.01
 
 ## 8) ENTRYPOINT vs CMD
 
-**Simple answer:**  
+**Answer:**  
 ENTRYPOINT is the main program. CMD is default arguments (or the command if no ENTRYPOINT). `docker run image args` replaces CMD.
 
 **Interviewer expects:** Exact override behavior + prefer exec form.
@@ -172,7 +172,7 @@ docker run myapp --port 9090     # python app.py --port 9090
 
 ## 9) Why exec form over shell form?
 
-**Simple answer:**  
+**Answer:**  
 Exec form makes your app PID 1 so it receives stop signals correctly. Shell form wraps through `/bin/sh` and can ignore SIGTERM until Docker force-kills.
 
 ```dockerfile
@@ -189,7 +189,7 @@ docker stop web
 
 ## 10) Multi-stage build — what problem does it solve?
 
-**Simple answer:**  
+**Answer:**  
 You need compilers to build, but you don’t want those big vulnerable tools in the final image. Multi-stage copies only the final artifact into a small runtime image.
 
 **Interviewer expects:** Smaller attack surface + fewer CVEs (not “multiple containers”).
@@ -217,7 +217,7 @@ trivy image myapi:1.0.0
 
 ## 11) Multi-container app vs multi-stage Dockerfile
 
-**Simple answer:**  
+**Answer:**  
 Multi-stage = one service image built in stages. Multi-container = many services (api/db/web) usually with Compose.
 
 ```bash
@@ -238,7 +238,7 @@ web       Up              0.0.0.0:8080->80/tcp
 
 ## 12) How do you pass environment variables?
 
-**Simple answer:**  
+**Answer:**  
 `-e`, `--env-file`, Compose `environment`/`env_file`, or image `ENV`. Prefer secrets manager for passwords.
 
 ```bash
@@ -263,7 +263,7 @@ docker run --rm --env-file .env alpine:3.20.3 env
 
 ## 13) How do you enter a running container?
 
-**Simple answer:**  
+**Answer:**  
 Use `docker exec` to start a new process (shell) inside the container namespaces.
 
 ```bash
@@ -281,7 +281,7 @@ If distroless/no shell: use logs + debug sidecar; don’t assume shell exists.
 
 ## 14) `exec` vs `attach`
 
-**Simple answer:**  
+**Answer:**  
 `exec` runs a new command. `attach` connects to the main process I/O (riskier; Ctrl+C can kill app). Prefer `exec` for debugging.
 
 ```bash
@@ -294,7 +294,7 @@ docker exec -it web sh
 
 ## 15) Container exits immediately — first commands?
 
-**Simple answer:**  
+**Answer:**  
 Check status, logs, exit code. Then debug with overridden entrypoint.
 
 ```bash
@@ -316,7 +316,7 @@ Exit code `1` usually means app/config error; check logs next.
 
 ## 16) Exit code 137
 
-**Simple answer:**  
+**Answer:**  
 Often killed by SIGKILL (128+9). Common cause: out-of-memory.
 
 ```bash
@@ -334,7 +334,7 @@ docker run -d --name api --memory=512m myapp:1.0.0
 
 ## 17) Named volume vs bind mount vs anonymous volume
 
-**Simple answer:**  
+**Answer:**  
 Named volume = Docker-managed persistence (good for DB). Bind mount = host folder mapped in (good for dev code). Anonymous volume = unnamed, easy to forget/orphan.
 
 **Interviewer expects:** Persistence choice + when each is appropriate.
@@ -358,7 +358,7 @@ docker run -d --name db2 -e POSTGRES_PASSWORD=secret -v pgdata:/var/lib/postgres
 
 ## 18) Data disappeared after `docker rm` — why?
 
-**Simple answer:**  
+**Answer:**  
 Data was in container writable layer (or you used `docker rm -v` / `compose down -v`). Put important data on named volumes.
 
 ```bash
@@ -370,7 +370,7 @@ docker compose down -v   # DELETES named volumes declared in compose
 
 ## 19) UID permission denied on bind mount
 
-**Simple answer:**  
+**Answer:**  
 Container user ID doesn’t own the host folder. Align UIDs/ownership or run with matching `--user`.
 
 ```bash
@@ -384,7 +384,7 @@ ls -l data
 
 ## 20) How does persistence survive reboot?
 
-**Simple answer:**  
+**Answer:**  
 Images and volumes live on disk under Docker’s data root. After reboot, daemon starts (if enabled), volumes still exist, containers restart according to restart policy.
 
 ```bash
@@ -396,7 +396,7 @@ docker update --restart unless-stopped web
 
 ## 21) Port mapping explained
 
-**Simple answer:**  
+**Answer:**  
 `-p 8080:80` means host port 8080 forwards to container port 80. Containers talking to each other on the same network use the **container port**, not the host port.
 
 ```bash
@@ -416,7 +416,7 @@ HTTP/1.1 200 OK
 
 ## 22) Why can’t service A resolve service B?
 
-**Simple answer:**  
+**Answer:**  
 Usually not on the same user-defined network, wrong name, or using default bridge without DNS. Also check app listens on `0.0.0.0`.
 
 ```bash
@@ -431,7 +431,7 @@ docker run --rm --network appnet alpine:3.20.3 sh -c 'nslookup redis && ping -c 
 
 ## 23) Default bridge vs user-defined bridge
 
-**Simple answer:**  
+**Answer:**  
 User-defined bridges give automatic DNS by container name and cleaner isolation. Use them for real apps.
 
 ```bash
@@ -444,7 +444,7 @@ docker network create backend
 
 ## 24) Host networking tradeoff
 
-**Simple answer:**  
+**Answer:**  
 Container shares host network namespace. Simple/fast, but less isolation and port conflicts with host.
 
 ```bash
@@ -458,7 +458,7 @@ docker run --rm --network host nginx:1.27.3-alpine
 
 ## 25) Frontend/backend network design
 
-**Simple answer:**  
+**Answer:**  
 Put nginx+api on `frontend`, api+db on `backend`. Don’t publish DB ports publicly.
 
 ```bash
@@ -473,7 +473,7 @@ docker network create backend
 
 ## 26) EXPOSE vs publish
 
-**Simple answer:**  
+**Answer:**  
 `EXPOSE` documents ports. It does not publish them. Publishing needs `-p`/`-P` or Compose `ports:`.
 
 ```dockerfile
@@ -542,7 +542,7 @@ api         2.10%   110MiB / 512MiB
 
 ## 31) Why is `docker` group dangerous?
 
-**Simple answer:**  
+**Answer:**  
 Access to docker.sock lets you mount the host filesystem and run privileged containers — effectively root on the host.
 
 ```bash
@@ -566,7 +566,7 @@ trivy image --severity HIGH,CRITICAL myapp:1.0.0
 
 ## 33) Compose depends_on race
 
-**Simple answer:**  
+**Answer:**  
 `depends_on` starts order only. App can still crash if DB isn’t ready. Use healthchecks + `service_healthy` and app retries.
 
 ```yaml
@@ -586,7 +586,7 @@ docker compose ps
 
 ## 34) Compose localhost mistake
 
-**Simple answer:**  
+**Answer:**  
 From `api` container, database host is service name `db`, not `localhost`. `localhost` means the api container itself.
 
 ```bash
@@ -610,7 +610,7 @@ docker load -i myapp_1.0.0.tar
 
 ## 36) Build cache busted every time
 
-**Simple answer:**  
+**Answer:**  
 You copied full source before installing dependencies. Copy lockfiles, install, then copy source.
 
 ```bash
@@ -623,7 +623,7 @@ DOCKER_BUILDKIT=1 docker build -t myapp:1.0.0 .
 
 ## 37) Secret in image history
 
-**Simple answer:**  
+**Answer:**  
 Even if deleted later, earlier layers can still contain the secret. Use BuildKit secrets / multi-stage / runtime secret injection.
 
 ```bash
@@ -634,7 +634,7 @@ docker image history myapp:1.0.0
 
 ## 38) OverlayFS / storage driver
 
-**Simple answer:**  
+**Answer:**  
 OverlayFS implements layered filesystems for images/containers. Modern Linux Docker usually uses `overlay2`.
 
 ```bash
@@ -651,7 +651,7 @@ Storage Driver: overlay2
 
 ## 39) Healthcheck meaning
 
-**Simple answer:**  
+**Answer:**  
 Docker runs a check command and marks container healthy/unhealthy. Compose can wait on healthy status. Different from Kubernetes probes, same idea.
 
 ```bash
@@ -662,7 +662,7 @@ docker inspect --format='{{json .State.Health}}' web
 
 ## 40) When move from Compose to Kubernetes?
 
-**Simple answer:**  
+**Answer:**  
 When you need multi-node HA, richer scheduling, rolling updates at scale, autoscaling, stronger multi-team isolation. Compose remains excellent for local/dev and small hosts.
 
 ---
@@ -684,7 +684,7 @@ When you need multi-node HA, richer scheduling, rolling updates at scale, autosc
 
 ## 42) How do you scan for vulnerabilities?
 
-**Simple answer:**  
+**Answer:**  
 Build pinned image, scan with Trivy, fix, rebuild, rescan, push only if gate passes.
 
 ```bash
@@ -699,7 +699,7 @@ Full guide: [`../trivy/`](../trivy/).
 
 ## 43) Image has CRITICAL CVE — what now?
 
-**Simple answer:**  
+**Answer:**  
 Read fixed version, bump base/deps or remove package, rebuild new tag, rescan, deploy new digest. Don’t patch prod with `docker exec apt-get`.
 
 ```bash
@@ -712,7 +712,7 @@ trivy image --exit-code 1 --severity HIGH,CRITICAL myapp:1.4.3
 
 ## 44) VPN breaks container networking
 
-**Simple answer:**  
+**Answer:**  
 Often Docker bridge subnet overlaps VPN routes (or MTU issues). Create networks with non-overlapping subnets.
 
 ```bash
@@ -736,21 +736,21 @@ curl -v http://127.0.0.1:8080
 
 ## 46) `docker compose down -v` danger
 
-**Simple answer:**  
+**Answer:**  
 Deletes named volumes and can wipe database data. Use only when you intentionally want a clean slate.
 
 ---
 
 ## 47) Rootless Docker
 
-**Simple answer:**  
+**Answer:**  
 Engine runs as non-root user. Safer on shared laptops; some features/limits differ. Know it exists for security discussions.
 
 ---
 
 ## 48) Windows Desktop vs Linux Engine
 
-**Simple answer:**  
+**Answer:**  
 Desktop+WSL2 is for developer machines. Servers use Docker Engine on Linux. Cloud interviews mostly expect Linux containers.
 
 ```powershell
@@ -762,7 +762,7 @@ wsl -l -v
 
 ## 49) DinD vs docker.sock vs Kaniko
 
-**Simple answer:**  
+**Answer:**  
 Docker-in-Docker needs privileged often. Socket mount is powerful/risky. Kaniko/buildah can build in CI without depending on privileged docker.sock.
 
 **Interviewer expects:** Supply-chain/CI security awareness.
