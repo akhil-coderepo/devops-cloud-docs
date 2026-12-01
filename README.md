@@ -17,6 +17,8 @@ Curated, working installation guides for core open-source DevOps tools. Maintain
 | Kong API Gateway | [`kong/`](./kong/) | **3.9.5 (OSS)** | Docker (DB-less + Postgres) |
 | Docker | [`docker/`](./docker/) | **Engine 29.10.1** (full hub) | Layers, golden images, multi-stage, install, Compose, interviews w/ commands+outputs |
 | Trivy | [`trivy/`](./trivy/) | Image CVE scanning | Install, scan, fix→rebuild→rescan, best practices, interview Qs |
+| Maven | [`maven/`](./maven/) | **3.10.2** | Local/Linux install, lifecycle, POM/settings, artifacts, Java Dockerfile, CI/CD, interviews |
+| JFrog Artifactory | [`jfrog/`](./jfrog/) | **OSS 7.161.26** | OSS vs EE, install, repos/auth/versioning, Maven+CI integration, interviews |
 | Kubernetes | [`kubernetes/`](./kubernetes/) | **1.37.3** | minikube + kubeadm |
 
 ---
@@ -55,6 +57,8 @@ devops-cloud-docs/
 ├── kong/
 ├── docker/
 ├── trivy/
+├── maven/
+├── jfrog/
 ├── kubernetes/
 └── recommended-forks/
 ```
