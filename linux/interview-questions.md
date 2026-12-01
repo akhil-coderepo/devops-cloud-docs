@@ -161,6 +161,20 @@ sudo apt update && sudo apt install -y nginx
 sudo dnf install -y nginx
 ```
 
+**Q21b. Different distros — which installer?**  
+**A:** Debian/Ubuntu → `apt`/`dpkg` (`.deb`); RHEL/Rocky/AL → `dnf`/`yum`/`rpm` (`.rpm`); SUSE → `zypper`; Arch → `pacman`; Alpine → `apk`.
+
+**Q21c. Install something downloaded from a browser?**  
+
+```bash
+sudo apt install -y ./package_1.2.3_amd64.deb
+sudo dnf install -y ./package-1.2.3.x86_64.rpm
+# verify checksum first; on servers use curl/scp (often no GUI browser)
+```
+
+**Q21d. Update with minimum downtime?**  
+**A:** Drain one node from LB → download packages first → upgrade that node → prefer `systemctl reload` over `restart` → health-check → rejoin → roll. Hold critical packages; separate kernel reboot windows.
+
 **Q22. Enable service on boot?**  
 
 ```bash
@@ -168,6 +182,9 @@ sudo systemctl enable --now nginx
 sudo systemctl status nginx
 sudo journalctl -u nginx -e
 ```
+
+**Q22b. How does port mapping work on Linux?**  
+**A:** Process listens (`ss -tlnp`); firewall/SG allow the port; optional NAT/LB/VMware forward or `ssh -L` / Docker `-p HOST:CONTAINER` / nginx proxy to app port. See [port-mapping.md](./port-mapping.md).
 
 ---
 

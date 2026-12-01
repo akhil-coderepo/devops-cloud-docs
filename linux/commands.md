@@ -424,6 +424,8 @@ sudo fsck -N /dev/sdb1
 
 ## 9. Networking
 
+Port mapping / firewall / VMware NAT / SSH `-L` / Docker `-p`: [port-mapping.md](./port-mapping.md).
+
 ### `ip`
 **Use case:** Modern interface/addr/route tool.  
 ```bash
@@ -502,11 +504,14 @@ Default SSH port: **22**.
 
 ## 11. Packages
 
+Full distro matrix, low-downtime upgrades, browser `.deb`/`.rpm` installs: [package-managers.md](./package-managers.md).
+
 ### Debian/Ubuntu (`apt`)
 ```bash
 sudo apt update
 sudo apt upgrade -y
 sudo apt install -y nginx htop
+sudo apt install -y ./package_1.2.3_amd64.deb   # local browser download
 apt show nginx
 apt list --installed | head
 sudo apt remove nginx
@@ -517,6 +522,7 @@ sudo apt autoremove
 ```bash
 sudo dnf update -y
 sudo dnf install -y httpd
+sudo dnf install -y ./package-1.2.3.x86_64.rpm
 rpm -qa | head
 ```
 
