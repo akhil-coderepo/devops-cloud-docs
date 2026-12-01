@@ -22,6 +22,7 @@ Curated, working installation guides for core open-source DevOps tools. Maintain
 | Kubernetes | [`kubernetes/`](./kubernetes/) | **1.37.3** | minikube + kubeadm |
 | Linux | [`linux/`](./linux/) | Ubuntu / RHEL-like | Consolidated hub (4 guides): fundamentals, commands/ops, administration, interviews |
 | SonarQube | [`sonarqube/`](./sonarqube/) | **Community Build 26.11.0.134175** | Static analysis: install, UI, Java/Node/Python, CI/CD, quality gates, interviews |
+| Git | [`git/`](./git/) | SCM end-to-end | Commands, workflows, GitHub/GitLab/Bitbucket, protected branches, secret scanning, submodules, interviews |
 
 ---
 
@@ -64,6 +65,7 @@ devops-cloud-docs/
 ├── kubernetes/
 ├── linux/
 ├── sonarqube/
+├── git/
 └── recommended-forks/
 ```
 
