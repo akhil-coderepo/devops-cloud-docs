@@ -20,7 +20,7 @@ Curated, working installation guides for core open-source DevOps tools. Maintain
 | Maven | [`maven/`](./maven/) | **3.10.2** | Local/Linux install, lifecycle, POM/settings, artifacts, Java Dockerfile, CI/CD, interviews |
 | JFrog Artifactory | [`jfrog/`](./jfrog/) | **OSS 7.161.26** | OSS vs EE, install, repos/auth/versioning, Maven+CI integration, interviews |
 | Kubernetes | [`kubernetes/`](./kubernetes/) | **1.37.3** | minikube + kubeadm |
-| Linux | [`linux/`](./linux/) | Ubuntu / RHEL-like | History, boot, VMware install, commands, users, SSH/SFTP, NFS, cloud vs local, interviews |
+| Linux | [`linux/`](./linux/) | Ubuntu / RHEL-like | Full interview hub: FHS, OS compare, packages, ports, systemd, storage, logs, scripting, hardening, NFS/SSH, … |
 
 ---
 

@@ -247,9 +247,67 @@ Create user + SSH key + time-bound sudoers drop-in; remove user when done.
 **S5. Transfer release artifacts securely**  
 `scp`/`rsync -e ssh`/`sftp` on port 22; avoid FTP.
 
+**S6. `/var` filled the disk**  
+`df -h` → `du` on `/var/log` → rotate/vacuum journal → fix app log verbosity → confirm `ss`/services still healthy.
+
+**S7. Permission denied but chmod looks fine (RHEL)**  
+Check `getenforce`; AVC denials; `restorecon`; don’t leave SELinux permissive as the “fix.”
+
 ---
 
-## N. Rapid-fire command list (say what each does)
+## N. Filesystem hierarchy & OS comparison
+
+**Q28b. What is `/var/log`, `/tmp`, `/etc`, `/home`?**  
+**A:** `/var/log` logs; `/tmp` temporary (often cleared on reboot); `/etc` configs; `/home` user homes. `/root` is root’s home. `/usr` programs; `/var/lib` service state.
+
+**Q28c. Linux vs Windows vs macOS in one breath?**  
+**A:** Linux = server/systemd/`apt|dnf`/SSH; Windows = SCM/Event Viewer/RDP/WinRM; macOS = laptop Unix (`launchd`, Homebrew) sharing SSH/path habits with Linux. Prod fleets → Linux.
+
+---
+
+## O. systemd, storage, cron
+
+**Q29b. How do you manage a service?**  
+
+```bash
+sudo systemctl enable --now myapp
+sudo systemctl status myapp
+journalctl -u myapp -f
+sudo systemctl daemon-reload   # after unit edit
+```
+
+**Q29c. fstab and LVM grow?**  
+**A:** Persist mounts in `/etc/fstab` with UUID + `nofail` for data disks. LVM: `lvextend` then `xfs_growfs` or `resize2fs`. Cloud: expand volume → `growpart` → resize FS.
+
+**Q29d. Cron field order?**  
+**A:** minute hour day-of-month month day-of-week + command; use absolute paths; log with `>> /var/log/... 2>&1`.
+
+---
+
+## P. Logs, scripting, MAC, backup, hardening
+
+**Q30b. Where do you look when SSH login fails?**  
+**A:** Cloud SG → `ss -tlnp` → `/var/log/auth.log` or `/var/log/secure` → `journalctl -u ssh` → disk full (`df`).
+
+**Q30c. Bash safety?**  
+**A:** `#!/usr/bin/env bash`, `set -euo pipefail`, quote vars, check `$?`, absolute paths in cron.
+
+**Q30d. SELinux vs AppArmor?**  
+**A:** SELinux common on RHEL-like (`getenforce`); AppArmor on Ubuntu (`aa-status`). Fix labels/profiles; don’t disable MAC as default answer.
+
+**Q30e. Backup commands?**  
+
+```bash
+tar -czf etc.tgz -C / etc
+rsync -az -e ssh /var/www/ user@host:/backup/www/
+```
+
+**Q30f. Hardening top five?**  
+**A:** Key-only SSH, no root login, minimal open ports + SG, patch cadence, non-root services + logging/time sync.
+
+---
+
+## Q. Rapid-fire command list (say what each does)
 
 | Command | One-line use |
 |---------|----------------|
@@ -271,7 +329,10 @@ Create user + SSH key + time-bound sudoers drop-in; remove user when done.
 | `useradd`/`adduser` `passwd` | users |
 | `ssh` `scp` `sftp` `rsync` | remote access / copy |
 | `find` `grep` `awk` `sed` | search / text |
-| `tar` `gzip` | archives |
+| `tar` `gzip` `rsync` | archives / sync |
+| `crontab` | schedule jobs |
+| `getenforce` / `aa-status` | SELinux / AppArmor |
+| `lsblk` `growpart` `resize2fs` | disks / expand |
 | `date` `hostname` `uptime` `whoami` `id` | identity / time |
 | `mount` `umount` `exportfs` | filesystems / NFS |
 | `history` | past shell commands |
@@ -280,6 +341,6 @@ Create user + SSH key + time-bound sudoers drop-in; remove user when done.
 
 ---
 
-## O. Closing pitch (60 seconds)
+## R. Closing pitch (60 seconds)
 
-> I can walk BIOS/UEFI → GRUB → kernel → systemd, manage users/permissions with least privilege, debug with `ss`/`journalctl`/`df`, move files with SSH/SFTP on port 22, share Linux-to-Linux with NFS and mention Samba only for Windows SMB. On cloud I expect cloud-init, default users, and security groups — same Linux skills, different delivery plane.
+> I can walk BIOS/UEFI → GRUB → kernel → systemd, navigate FHS (`/etc`, `/var/log`, `/tmp`), manage users and packages with low-downtime rollouts, debug with `ss`/`journalctl`/`df`, map ports, schedule cron, grow disks/LVM, back up with tar/rsync, and harden SSH/firewalls while leaving SELinux/AppArmor on. I contrast Linux servers with Windows (RDP/SCM) and macOS (dev laptops). Cloud adds cloud-init, default users, and security groups — same Linux skills, different delivery plane.

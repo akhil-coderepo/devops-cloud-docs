@@ -4,6 +4,8 @@ Format: **command** → **what it’s for** → **example** → **typical outcom
 
 Run these on Ubuntu/Debian unless noted. RHEL equivalents called out when different.
 
+Related deep-dives: [filesystem-hierarchy.md](./filesystem-hierarchy.md) · [os-comparison.md](./os-comparison.md) · [systemd-services.md](./systemd-services.md) · [storage-lvm-fstab.md](./storage-lvm-fstab.md) · [logs-and-troubleshooting.md](./logs-and-troubleshooting.md) · [hardening-checklist.md](./hardening-checklist.md)
+
 ---
 
 ## 1. Getting oriented
