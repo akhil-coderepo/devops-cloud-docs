@@ -50,6 +50,12 @@ Expanded for senior/AWS DevOps depth — not trivia-only.
 **S6. Multi-account AWS: where does central Grafana live?**  
 **A:** Shared-services account/cluster; PrivateLink/peering to each Prometheus; IAM carefully; or Grafana Cloud / AMP.
 
+**S6b. 5 accounts × 12 clusters — Grafana on every cluster and expose all?**  
+**A:** No. Prometheus (and log shippers) on every cluster; **one Grafana per env/account** (or one global with RBAC). Expose Grafana via internal ALB/VPN — not 60 NodePorts. Dashboards use `$cluster` datasource/variable or global Mimir/AMP with `cluster` label.
+
+**S6c. Can one dashboard show all clusters in an env?**  
+**A:** Yes — datasource variable across 12 Prometheuses, or remote_write to one TSDB and filter `cluster=~"$cluster"`.
+
 **S7. Amazon Managed Prometheus (AMP) vs self-hosted?**  
 **A:** AMP reduces ops for storage/query; still need collectors (ADOT/Grafana Agent); Alertmanager/Grafana wiring differs. Trade cost vs control.
 
