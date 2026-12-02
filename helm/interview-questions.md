@@ -85,6 +85,12 @@ helm history payments -n payments
 helm rollback payments 2 -n payments
 ```
 
+**S6b. Biggest Helm pain in real teams?**  
+**A:** Wrong values/context/namespace and messy upgrades — not “Helm can’t deploy.” Fix with env values in Git, `upgrade --install`, history/rollback, avoid kubectl-edit drift.
+
+**S6c. install vs upgrade?**  
+**A:** `install` creates release once; `upgrade` revises it. CI uses `helm upgrade --install`. List with `helm list -A`; rollback with `helm rollback RELEASE REVISION`.
+
 **S7. Upgrade should auto-undo on failure.**  
 **A:** `helm upgrade ... --atomic` (and usually `--wait`).
 

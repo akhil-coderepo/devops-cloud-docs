@@ -19,6 +19,7 @@ Kubernetes packaging with Helm: charts, values, releases, repos, multi-env/clust
 - [9. Install Helm CLI](#9-install-helm-cli)
 - [10. Command reference](#10-command-reference)
 - [11. Day-2 ops (upgrade, rollback, hooks, tests)](#11-day-2-ops-upgrade-rollback-hooks-tests)
+- [11b. Biggest pain points · install vs upgrade · list · rollback · with vs without Helm](#11b-biggest-pain-points--install-vs-upgrade--list--rollback--with-vs-without-helm)
 - [12. CI/CD pattern](#12-cicd-pattern)
 - [13. Security & best practices](#13-security--best-practices)
 - [14. Troubleshooting](#14-troubleshooting)
@@ -373,6 +374,115 @@ helm upgrade payments ./charts/payments-api -n payments -f values-prod.yaml --at
 **Hooks:** annotations like `pre-install`, `post-upgrade` Jobs (migrations). Know they can block upgrades if they fail.
 
 **Tests:** `templates/tests/*.yaml` → `helm test RELEASE`.
+
+---
+
+## 11b. Biggest pain points · install vs upgrade · list · rollback · with vs without Helm
+
+### Biggest problems teams hit with Helm
+
+| Pain | Why it happens | What to do |
+|------|----------------|------------|
+| **Values / env drift** | Wrong `-f` file, ad-hoc `--set`, or “works on my cluster” | One chart + checked-in `values-<env>.yaml`; GitOps; avoid random `--set` in prod |
+| **Failed upgrades / stuck hooks** | Job hooks fail; immutable fields (selectors); partial apply | `helm history`; fix chart; `--atomic`; read hook logs |
+| **Subchart / dependency chaos** | Forgot `helm dependency update`; version pins wrong | Pin deps; CI runs `dependency update` / vendors charts |
+| **Release vs “what’s on cluster” confusion** | Manual `kubectl edit` after Helm deploy | Treat Helm (or GitOps) as source of truth; avoid click-ops |
+| **Complex templates** | Too much logic in Go templates | Prefer values flags; keep templates dumb |
+
+The **#1 day-to-day** issue in interviews/practice: **misconfigured values or wrong namespace/context** on upgrade — not Helm “being broken.”
+
+---
+
+### `helm install` vs `helm upgrade`
+
+| | **`helm install`** | **`helm upgrade`** |
+|--|--------------------|--------------------|
+| Purpose | Create a **new** release name | Change an **existing** release |
+| First time? | Yes | No — release must already exist |
+| If name exists | **Errors** (already exists) | Updates resources to new chart/values |
+| History | Creates revision **1** | Bumps revision 2, 3, … |
+| Typical CI | Rare alone | Prefer **`helm upgrade --install`** |
+
+```bash
+# First deploy (fails if release already there)
+helm install payments ./charts/payments-api -n payments --create-namespace -f values-prod.yaml
+
+# Later deploys / image bump / values change
+helm upgrade payments ./charts/payments-api -n payments -f values-prod.yaml --set image.tag=1.5.0
+
+# Idempotent (install OR upgrade) — what most pipelines use
+helm upgrade --install payments ./charts/payments-api -n payments --create-namespace -f values-prod.yaml
+```
+
+**Mental model:** install = birth of a release; upgrade = new revision of that same release (same name + namespace).
+
+---
+
+### List deploys (releases)
+
+```bash
+# Current namespace (from kube context / -n)
+helm list
+helm list -n payments
+
+# All namespaces
+helm list -A
+helm list --all-namespaces
+
+# Include failed/uninstalled (see flags)
+helm list -a -n payments
+
+# Filter
+helm list -n payments --filter 'payments'
+```
+
+Output shows **NAME** (release), **NAMESPACE**, **REVISION**, **STATUS**, **CHART**, **APP VERSION**.
+
+```bash
+# Detail one deploy
+helm status payments -n payments
+helm history payments -n payments
+```
+
+---
+
+### Rollback to a specific revision
+
+Every successful/failed upgrade can leave a **revision** number.
+
+```bash
+# 1) See revisions
+helm history payments -n payments
+# REVISION  STATUS      CHART              DESCRIPTION
+# 1         superseded  payments-api-0.1.0  Install
+# 2         superseded  payments-api-0.1.1  Upgrade
+# 3         deployed    payments-api-0.2.0  Upgrade  ← current (bad)
+
+# 2) Roll back TO revision 2
+helm rollback payments 2 -n payments
+
+# Optional: wait for rollout
+helm rollback payments 2 -n payments --wait
+```
+
+`helm rollback RELEASE [REVISION]` — if you omit revision, Helm rolls back to the **previous** revision.
+
+Rollback creates a **new** revision that restores the old manifest/values snapshot Helm stored — you don’t manually re-apply old YAML.
+
+---
+
+### With Helm vs without Helm (same app)
+
+| Task | **Without Helm** (plain kubectl) | **With Helm** |
+|------|----------------------------------|---------------|
+| First deploy | `kubectl apply -f` many YAML files | `helm install` / `upgrade --install` one chart |
+| Change image tag | Edit YAML or `kubectl set image` (easy to forget files) | `--set image.tag=` or values file + `upgrade` |
+| Know what was deployed | Hope Git matches cluster; no built-in revision list | `helm list` + `helm history` |
+| Undo last change | Re-apply old Git commit / restore backups manually | `helm rollback payments 2` |
+| Env variants | Copy folders of YAML | Same chart + `values-dev.yaml` / `values-prod.yaml` |
+| Third-party app (e.g. ingress) | Vendor raw manifests yourself | `helm repo add` + `helm install ingress-nginx/...` |
+
+**Without Helm it still “works”** — Kubernetes only needs manifests. Helm makes **package + config + release history + rollback** the default workflow so you aren’t hand-managing revision trails.
 
 ---
 
