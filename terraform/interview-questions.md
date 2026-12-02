@@ -142,6 +142,15 @@ terraform state list
 **S27. Long-lived AKIA keys in TF_VAR.**  
 **A:** Switch to OIDC assume role per account; rotate/disable static keys.
 
+**S27b. Where do you install open-source Terraform for CircleCI deploys?**  
+**A:** On the **CI job image/runner** (e.g. `hashicorp/terraform:x.y.z` or unzip binary into the job). Not on each EC2 you create. Laptop optional for local plans; state stays remote (S3).
+
+**S27c. CircleCI apply flow?**  
+**A:** Checkout → `working_directory` = root module → `init` → `plan -out=tfplan` → (approval) → `apply tfplan` with OIDC/role to the target account.
+
+**S27d. lifecycle prevent_destroy?**  
+**A:** Blocks destroy/recreate of that resource — guardrails for DBs/buckets; can block intentional teardown until removed.
+
 ---
 
 ## H. Module / design scenarios

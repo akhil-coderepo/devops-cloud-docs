@@ -12,7 +12,7 @@
 
 | # | File | What’s inside |
 |---|------|----------------|
-| 1 | [guide.md](./guide.md) | Problem/why vs CFN/Bicep · multi-region · AWS→Azure · **folder structure (5 envs × 18 services × 5 accounts)** · commands · state/lock/import/recover · OSS vs HCP/Enterprise (setup, benefits, pricing, recommendation) · workspaces · CI · troubleshooting |
+| 1 | [guide.md](./guide.md) | Problem/why vs CFN/Bicep · multi-region · AWS→Azure · folder layout · commands · state · OSS vs HCP/Enterprise · **where to install TF + CircleCI/GHA/GitLab** · lifecycle/for_each/moved · troubleshooting |
 | 2 | [interview-questions.md](./interview-questions.md) | Heavy **scenario-based** interview bank |
 
 ---

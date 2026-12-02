@@ -22,10 +22,11 @@ IaC with Terraform: why it exists, vs cloud-specific tools, multi-region & multi
 - [14. OSS Terraform vs HCP Terraform vs Terraform Enterprise](#14-oss-terraform-vs-hcp-terraform-vs-terraform-enterprise)
 - [15. Enterprise / HCP setup outline](#15-enterprise--hcp-setup-outline)
 - [16. Pricing, recommendation](#16-pricing-recommendation)
-- [17. CI/CD pattern](#17-cicd-pattern)
-- [18. Security & best practices](#18-security--best-practices)
-- [19. Troubleshooting](#19-troubleshooting)
-- [20. Interview soundbite](#20-interview-soundbite)
+- [17. Where to install Terraform + CI/CD (CircleCI, GitHub Actions, GitLab)](#17-where-to-install-terraform--cicd-circleci-github-actions-gitlab)
+- [18. Extra language concepts often asked in interviews](#18-extra-language-concepts-often-asked-in-interviews)
+- [19. Security & best practices](#19-security--best-practices)
+- [20. Troubleshooting](#20-troubleshooting)
+- [21. Interview soundbite](#21-interview-soundbite)
 
 ---
 
@@ -585,46 +586,237 @@ Exact installers change — treat this as architecture steps; follow current ven
 
 ---
 
-## 17. CI/CD pattern
+## 17. Where to install Terraform + CI/CD (CircleCI, GitHub Actions, GitLab)
+
+### Crystal clear: where does Terraform get installed?
+
+| Place | Role |
+|-------|------|
+| **CI/CD runner / job container** | **Primary for team deploys** — install Terraform **here** (or use an image that already has it). Pipeline runs `init/plan/apply`. |
+| **Developer laptop** | Optional — local `plan`/`validate` / debugging. Not required for prod apply if CI owns applies. |
+| **HCP Terraform / TFE agents** | Alternative — runs happen on HashiCorp (or your agent), not your CircleCI VM. |
+| **EC2 / EKS “jumphost”** | Optional bastion with TF + creds — works but worse than CI+OIDC (audit, drift, shared keys). |
+| **Inside the VPC resources you create** | **No** — you don’t install Terraform on every EC2/Lambda you provision. TF is the **tool that calls cloud APIs** from outside (CI/laptop). |
 
 ```text
-PR opened → terraform fmt/validate → plan (OIDC to AWS) → comment plan
-merge to main → apply (protected env approval for prod)
+[Git repo: *.tf]
+       │
+       ▼
+[CircleCI / GHA / GitLab runner]  ←── terraform binary installed on THIS machine/image
+       │  init → plan → apply
+       │  credentials: OIDC / env roles
+       ▼
+[AWS / Azure / GCP APIs]
+       │
+       ▼
+[Remote state: S3 / Azure Blob / GCS]
 ```
 
-- OIDC federation (no long-lived AKIA keys)  
-- Separate roles per account  
-- Save plan artifact; apply that exact plan in prod  
+**Open-source path:** install **Terraform CLI** (or OpenTofu) on the runner → use **your** remote state (S3+lock) → no HCP required.
 
 ---
 
-## 18. Security & best practices
+### Install Terraform on a CI image (generic)
+
+```bash
+# Linux amd64 example — pin a version
+TF_VERSION=1.9.8
+curl -fsSL "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip" -o /tmp/tf.zip
+sudo unzip -o /tmp/tf.zip -d /usr/local/bin
+terraform version
+```
+
+Or use a maintained image: `hashicorp/terraform:1.9.8` as the job container (CircleCI `docker:` / GHA `container:`).
+
+---
+
+### Recommended pipeline shape (any CI)
+
+```text
+1) checkout
+2) terraform fmt -check / validate
+3) terraform init -input=false
+4) terraform plan -input=false -out=tfplan
+5) (PR) publish plan artifact / comment
+6) (main/prod) terraform apply -input=false tfplan   # after approval
+```
+
+Auth: prefer **OIDC → cloud role** (AWS IAM role, Azure federated identity). Avoid long-lived access keys in CI when possible.
+
+---
+
+### CircleCI example (open-source Terraform → AWS)
+
+`.circleci/config.yml` sketch:
+
+```yaml
+version: 2.1
+
+orbs:
+  aws-cli: circleci/aws-cli@4.1.3   # optional helpers
+
+jobs:
+  terraform-plan:
+    docker:
+      - image: hashicorp/terraform:1.9.8
+    working_directory: /tmp/project/live/dev/services/payments-api
+    steps:
+      - checkout:
+          path: /tmp/project
+      - run:
+          name: Terraform init & plan
+          command: |
+            terraform init -input=false
+            terraform fmt -check -recursive /tmp/project
+            terraform validate
+            terraform plan -input=false -out=tfplan
+      - persist_to_workspace:
+          root: /tmp/project/live/dev/services/payments-api
+          paths: [tfplan, .terraform, .terraform.lock.hcl]
+
+  terraform-apply:
+    docker:
+      - image: hashicorp/terraform:1.9.8
+    working_directory: /tmp/project/live/dev/services/payments-api
+    steps:
+      - checkout:
+          path: /tmp/project
+      - attach_workspace:
+          at: /tmp/project/live/dev/services/payments-api
+      - run:
+          name: Terraform apply saved plan
+          command: terraform apply -input=false tfplan
+
+workflows:
+  deploy:
+    jobs:
+      - terraform-plan
+      - terraform-apply:
+          requires: [terraform-plan]
+          filters:
+            branches:
+              only: main
+          # add manual approval job in front for prod
+```
+
+**CircleCI project settings:** store nothing sensitive in Git. Use OIDC (CircleCI ↔ AWS IAM) or context env vars for roles. Backend bucket/key must be reachable from the job.
+
+Working directory = the **root module** path (`live/<env>/services/<svc>`), not the monorepo root (unless that’s intentional).
+
+---
+
+### GitHub Actions (same idea)
+
+```yaml
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    defaults:
+      run:
+        working-directory: live/dev/services/payments-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::ACCOUNT:role/TerraformPlan
+          aws-region: us-east-1
+      - run: terraform init -input=false
+      - run: terraform plan -input=false -out=tfplan
+```
+
+### GitLab CI
+
+```yaml
+default:
+  image:
+    name: hashicorp/terraform:1.9.8
+    entrypoint: [""]
+
+plan:
+  script:
+    - cd live/dev/services/payments-api
+    - terraform init -input=false
+    - terraform plan -input=false -out=tfplan
+  artifacts:
+    paths: [live/dev/services/payments-api/tfplan]
+```
+
+### Atlantis (PR automation alternative)
+
+Bot on PRs runs plan/apply via comments — still needs Terraform on the Atlantis server/pod, remote state, and cloud credentials.
+
+---
+
+## 18. Extra language concepts often asked in interviews
+
+| Concept | What to know |
+|---------|----------------|
+| **Data sources** | Read existing objects (`data "aws_ami"`); don’t create |
+| **`depends_on`** | Explicit dependency when reference doesn’t express it |
+| **`lifecycle`** | `ignore_changes`, `prevent_destroy`, `create_before_destroy` |
+| **`count` / `for_each`** | Prefer `for_each` with stable keys |
+| **Dynamic blocks** | Generate nested blocks (e.g. SG rules) from collections |
+| **Locals** | Named expressions for DRY |
+| **Provisioners** | `local-exec` / `remote-exec` — **last resort**; prefer cloud-init/user_data/CM |
+| **`moved` block** | Refactor addresses without destroy/recreate |
+| **`import` block** | Declarative import (TF 1.5+) |
+| **Sensitive vars** | Redacted in logs; still may sit in state |
+| **`.terraform.lock.hcl`** | Provider checksum lock — **commit it** |
+| **Partial backend config** | Pass `-backend-config=` in CI for bucket/key |
+| **`terraform test`** | Native tests for modules |
+| **Override files** | `*_override.tf` — rare; know they exist |
+| **Null resource / replace_triggered_by** | Force side effects carefully |
+| **Check blocks** | Assertions on values (modern TF) |
+
+```hcl
+lifecycle {
+  prevent_destroy = true
+  ignore_changes  = [tags["LastTouched"]]
+}
+
+moved {
+  from = aws_s3_bucket.old
+  to   = aws_s3_bucket.logs
+}
+```
+
+---
+
+## 19. Security & best practices
 
 - Remote state + encryption + versioning + tight IAM  
 - No secrets in Git — use Vault/SSM/CI secrets / sensitive vars  
-- Pin provider and module versions  
-- `terraform plan` before every apply  
-- Least-privilege apply roles  
-- Prevent `force-unlock` abuse  
+- Pin provider and module versions; commit `.terraform.lock.hcl`  
+- `terraform plan` before every apply; apply the **saved plan** in CI  
+- Least-privilege apply roles; OIDC not static keys  
+- Prevent casual `force-unlock` / `destroy` in prod  
 - Tag all resources with `env`, `owner`, `service`  
-- Drift: periodic refresh/plan in CI  
+- Drift: scheduled `plan` in CI  
 
 ---
 
-## 19. Troubleshooting
+## 20. Troubleshooting
 
 | Issue | Fix |
 |-------|-----|
 | State lock | Wait; or `force-unlock` if sure stale |
 | Backend changed | `init -reconfigure` |
-| Provider auth | SSO profile / assume role / OIDC |
+| Provider auth | SSO profile / assume role / OIDC in CI |
 | 18 services locked | Split states — don’t one mega-state |
 | Orphan cloud resource | `import` or delete manually |
 | Accidental destroy | State version restore; deny `destroy` in prod CI |
 | Region AMI errors | Data source AMI filter |
+| CI can’t see modules | Correct `working_directory` / checkout path |
+| Plan/apply mismatch | Apply the **exact** `tfplan` artifact from plan job |
 
 ---
 
-## 20. Interview soundbite
+## 21. Interview soundbite
 
-> Terraform is multi-cloud IaC with plan/apply and state. I’d rather use it than CloudFormation when we span accounts/clouds; for one-cloud depth CFN/Bicep still matter. Multi-region means new state + region vars + data-driven AMIs/AZs. AWS→Azure means new providers/modules, not rename. For five accounts and eighteen services I use modules plus `live/<env>/shared` and `live/<env>/services/<svc>` with split state. CLI + S3 is enough early; HCP/Enterprise add governance at a per-resource price.
+> Terraform is multi-cloud IaC with plan/apply and state. For deploys I install the **CLI on the CI runner** (CircleCI/GitHub image), not on each server — OIDC to the account, remote state in S3, plan on PR, apply on main. Multi-region means new state + region-aware data; Azure means new modules. Five accounts and eighteen services → modules + shared stack + per-service states. HCP/Enterprise are optional governance layers on top of the same open CLI workflow.
