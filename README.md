@@ -23,6 +23,7 @@ Curated, working installation guides for core open-source DevOps tools. Maintain
 | Linux | [`linux/`](./linux/) | Ubuntu / RHEL-like | Consolidated hub (4 guides): fundamentals, commands/ops, administration, interviews |
 | SonarQube | [`sonarqube/`](./sonarqube/) | **Community Build 26.11.0.134175** | Static analysis: install, UI, Java/Node/Python, CI/CD, quality gates, interviews |
 | Git | [`git/`](./git/) | SCM end-to-end | Commands, workflows, GitHub/GitLab/Bitbucket, protected branches, secret scanning, submodules, interviews |
+| Terraform | [`terraform/`](./terraform/) | IaC end-to-end | vs CFN/Bicep, multi-account modules, state/import, HCP/Enterprise, scenario interviews |
 
 ---
 
@@ -66,6 +67,7 @@ devops-cloud-docs/
 ├── linux/
 ├── sonarqube/
 ├── git/
+├── terraform/
 └── recommended-forks/
 ```
 
