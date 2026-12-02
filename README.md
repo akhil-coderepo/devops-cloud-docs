@@ -25,6 +25,7 @@ Curated, working installation guides for core open-source DevOps tools. Maintain
 | Git | [`git/`](./git/) | SCM end-to-end | Commands, workflows, GitHub/GitLab/Bitbucket, protected branches, secret scanning, submodules, interviews |
 | Terraform | [`terraform/`](./terraform/) | IaC end-to-end | vs CFN/Bicep, multi-account modules, state/import, HCP/Enterprise, scenario interviews |
 | Helm | [`helm/`](./helm/) | **4.3.2** | Charts, values, repos, multi-env/cluster/ns, commands, scenario interviews |
+| Observability | [`observability/`](./observability/) | Prom/Grafana/Loki/AM | Multi-cluster EKS Helm, dashboards, alerts, large scenario interviews |
 
 ---
 
@@ -70,6 +71,7 @@ devops-cloud-docs/
 ├── git/
 ├── terraform/
 ├── helm/
+├── observability/
 └── recommended-forks/
 ```
 
