@@ -1,6 +1,6 @@
 # Apache Kafka Installation Guide
 
-Scenario questions: [interview-questions.md](./interview-questions.md).
+After install, follow [guide.md](./guide.md) in order. Questions: [interview-questions.md](./interview-questions.md).
 
 **Version:** 4.4.0 (released 22 Oct 2026)  
 **Official downloads:** https://kafka.apache.org/community/downloads/  

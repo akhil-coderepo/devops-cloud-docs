@@ -1,5 +1,7 @@
 # Kubernetes + EKS Interview Questions (Scenario-Based)
 
+Read this file from section A through section AD. Early sections are the workload. Later sections are admin incidents. Do not start at the end.
+
 Hard AWS DevOps / cluster-admin bank. 203 scenarios, Kubernetes and EKS as one topic: control plane, kubelet, CNI, kube-proxy, scheduling, workloads, probes, RBAC, admission, storage, DNS, ALB/NLB, autoscaling, upgrades, and incidents. No install walkthrough.
 
 ---

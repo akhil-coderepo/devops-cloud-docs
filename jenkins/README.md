@@ -1,6 +1,6 @@
 # Jenkins Installation Guide
 
-Scenario questions: [interview-questions.md](./interview-questions.md).
+After install, follow [guide.md](./guide.md) in order. Questions: [interview-questions.md](./interview-questions.md).
 
 **Version:** 2.580.3 LTS (released 25 Nov 2026)  
 **Official docs:** https://www.jenkins.io/doc/book/installing/  

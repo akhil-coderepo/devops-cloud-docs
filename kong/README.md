@@ -1,6 +1,6 @@
 # Kong API Gateway Installation Guide
 
-Scenario questions: [interview-questions.md](./interview-questions.md).
+After install, follow [guide.md](./guide.md) in order. Questions: [interview-questions.md](./interview-questions.md).
 
 **Version (OSS):** 3.9.5 (released 19 Nov 2026)  
 **Docker images:** `kong:3.9.5` / `kong/kong:3.9.5`  

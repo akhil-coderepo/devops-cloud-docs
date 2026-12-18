@@ -1,7 +1,7 @@
 # Observability Interview Questions — AWS DevOps (Scenario-Heavy)
 
 Prometheus · Grafana · Loki · Alertmanager · multi-cluster EKS. Pair with [guide.md](./guide.md).  
-Expanded for senior/AWS DevOps depth — not trivia-only.
+Read [guide.md](./guide.md) from section 1 through 14, then this file from section A through section O. A is vocabulary. J and after are incidents.
 
 ---
 

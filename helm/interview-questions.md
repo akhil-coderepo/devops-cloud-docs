@@ -145,6 +145,50 @@ helm rollback payments 2 -n payments
 
 ---
 
-## I. Closing pitch (60 seconds)
+## I. Harder — release failures
+
+**S14. `helm upgrade` failed halfway. Pods are mixed versions.**  
+**A:** The release is `failed` or `pending-upgrade`. `helm history` shows the last good revision. `helm rollback` returns to it. Next time use `--atomic` so Helm rolls back when the wait times out. Do not `helm install` a second copy to “fix” the name.
+
+**S15. `another operation is in progress`.**  
+**A:** A previous upgrade is `pending-install` or `pending-upgrade` because the process died. Inspect history. Roll back or delete the pending release only if you know nothing else is writing it. Two CI jobs on one release name are the usual cause. One pipeline, one lock.
+
+**S16. Rollback brought the chart back and the app still crashes.**  
+**A:** Rollback restores the release’s manifests, not a database migration and not a Secret you deleted by hand. Read the chart diff for that revision before you roll back.
+
+**S17. `helm upgrade` says the release is not found. `helm list` is empty.**  
+**A:** Wrong namespace or wrong kube context. `helm list -n <ns> -a` includes failed releases. Installing again in the right namespace creates a second release only if the name differs; the same name in another namespace is a different release.
+
+**S18. Subchart values did not apply.**  
+**A:** Keys are under the subchart name (`postgresql.auth.password`), not at the parent root, unless you used a global or an alias. `helm template` shows the rendered Secret. `helm get values -a` shows what was actually sent.
+
+**S19. CRDs updated in the chart and the cluster still has the old CRD.**  
+**A:** Helm does not upgrade CRDs in `crds/` the same way it upgrades templates. Plan a CRD upgrade on purpose. Deleting the CRD to “refresh” it deletes the custom resources.
+
+**S20. CI runs `helm install` on every commit.**  
+**A:** The second run fails because the release exists. CI uses `helm upgrade --install` with a pinned chart version and an explicit namespace and kube context.
+
+---
+
+## J. Hardest — ownership
+
+**S21. Argo CD and `helm upgrade` from a laptop both manage the release.**  
+**A:** Pick one. If Argo CD renders the chart, stop the laptop. Two owners show up as constant drift. See [../argocd/guide.md](../argocd/guide.md).
+
+**S22. The chart’s Deployment sets `replicas`, and an HPA is also in the chart.**  
+**A:** They fight. Let the HPA own replicas. Remove `replicas` from the Deployment template or teach the GitOps tool to ignore that field.
+
+**S23. A library chart change shipped every service.**  
+**A:** The library is a dependency with a version. Bump it in one service, template, diff, then roll the others. An unversioned local path updates everyone the moment you sync.
+
+**S24. You need a secret in values and the repo is shared.**  
+**A:** Values in Git are not a secret store. Use External Secrets or a sealed secret. `--set` on a laptop is how the secret lands in shell history and in `helm get values`.
+
+**S25. Close it.**  
+**A:** One chart, values per environment, `upgrade --install` from CI or Argo CD, pinned dependency versions, `--atomic` on risky upgrades, rollback of the release and a revert in Git. Helm does not create the cluster. Terraform does. Helm does not keep a laptop edit if GitOps is on.
+
+---
+
+## K. Closing pitch (60 seconds)
 
 > Helm turns Kubernetes YAML into versioned charts configured by values and installed as releases. I maintain one chart, overlay env values, and target the right cluster context and namespace. Third-party software comes from chart repos like packages. Upgrades are `helm upgrade`; mistakes use `helm rollback` or `--atomic`. CI lints and templates before deploy.

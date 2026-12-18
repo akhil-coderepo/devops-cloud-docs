@@ -1,6 +1,6 @@
 # Argo CD Interview Questions (Scenario-Based)
 
-Senior AWS/DevOps bank. Pair with [guide.md](./guide.md). Argo Rollouts is a different product; say so if they mix the names.
+Senior AWS/DevOps bank. Read [guide.md](./guide.md) sections 1–15 in order, then this file from section A through section H. A is the idea. H is the incident. Argo Rollouts is a different product; say so if they mix the names.
 
 ---
 

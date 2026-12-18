@@ -181,6 +181,34 @@ terraform state list
 
 ---
 
-## J. Closing pitch (60–90 seconds)
+## J. Incidents, in order of pain
+
+**S31. Two engineers applied at once and state corrupted.**  
+**A:** The backend lock failed open, or someone used `--lock=false`. Restore the state version from S3 versioning (or the Terraform Cloud state history). Do not apply again on a half-written state. Fix the lock table (DynamoDB) or the HCP lock before you continue.
+
+**S32. The lock is stuck and nobody is running.**  
+**A:** The CI job died after acquiring the lock. Confirm no apply is running. `force-unlock` the lock ID. Unlocking a live apply will corrupt state. That is why you check the pipeline first.
+
+**S33. Apply failed on resource 40 of 50.**  
+**A:** Terraform stops. State has the 39 that succeeded. Fix the error and apply again. It should only touch what is left. Do not import what Terraform already recorded. Do not delete the state file to “start clean.”
+
+**S34. Someone used `-target` to ship a hotfix.**  
+**A:** The next full apply may destroy or create what the target skipped, because the config and the state disagree about dependencies. Run a full plan immediately and reconcile. Target is a break-glass, not a pipeline flag.
+
+**S35. Plan wants to replace a database.**  
+**A:** Read the cause: a force-new argument changed (subnet, name, engine). Revert the config if the replace is an accident. `prevent_destroy` stops the apply so you notice. If the replace is real, snapshot and restore, then apply in a window. Never approve a replace you did not read.
+
+**S36. `moved` was not used and Terraform wants to destroy a renamed resource.**  
+**A:** The address changed, so state thinks the old address is gone and the new one is new. Add a `moved` block from the old address to the new one, plan, and confirm zero destroys. Import is the wrong tool when the object is already in state under the old name.
+
+**S37. A provider upgrade changed the plan for half the account.**  
+**A:** The lock file was not committed, or the required version jumped. Pin `required_providers`, commit `.terraform.lock.hcl`, and read the provider changelog. Do not apply a surprise diff from a laptop that ran `init -upgrade`.
+
+**S38. Close it.**  
+**A:** Remote state, locking, one state per blast radius, modules pinned, plan reviewed by a human or policy, apply only from CI. Regions and accounts are separate states. `-target` and `lock=false` are exceptions you clean up the same day. Terraform builds the cluster. Helm and Argo CD ship what runs on it.
+
+---
+
+## K. Closing pitch (60–90 seconds)
 
 > Terraform gives us multi-cloud IaC with plan/apply and state. For five accounts and eighteen services I’d use versioned modules, a shared layer per env, and per-service states under `live/<env>/services/...`. Multi-region is a new state plus region-aware data sources; Azure means new providers/modules. I’d start with open Terraform CLI and remote state; move to HCP or Enterprise when we need managed runs, policy, and SSO — priced per managed resource or custom for TFE. State is sacred: versioning, locks, import for adoption, restore before rebuild.
