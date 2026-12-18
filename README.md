@@ -11,15 +11,16 @@ Curated, working installation guides for core open-source DevOps tools. Maintain
 
 | Tool | Folder | Latest Version (verified) | Primary Install Path |
 |------|--------|---------------------------|----------------------|
-| Jenkins | [`jenkins/`](./jenkins/) | **2.580.3 LTS** | Docker + apt (Ubuntu) |
-| Apache Kafka | [`kafka/`](./kafka/) | **4.4.0** | Docker Compose + binary |
+| Jenkins | [`jenkins/`](./jenkins/) | **2.580.3 LTS** | Docker + apt, scenario interviews |
+| Apache Kafka | [`kafka/`](./kafka/) | **4.4.0** | KRaft install, scenario interviews |
 | Keycloak | [`keycloak/`](./keycloak/) | **26.8.2** | IAM hub: vs Cognito/cost, Docker/EKS, realms/clients, JWT, UI, interviews |
-| Kong API Gateway | [`kong/`](./kong/) | **3.9.5 (OSS)** | Docker (DB-less + Postgres) |
+| Kong API Gateway | [`kong/`](./kong/) | **3.9.5 (OSS)** | DB-less + Postgres, scenario interviews |
 | Docker | [`docker/`](./docker/) | **Engine 29.10.1** (full hub) | Layers, golden images, multi-stage, install, Compose, interviews w/ commands+outputs |
 | Trivy | [`trivy/`](./trivy/) | Image CVE scanning | Install, scan, fix→rebuild→rescan, best practices, interview Qs |
 | Maven | [`maven/`](./maven/) | **3.10.2** | Local/Linux install, lifecycle, POM/settings, artifacts, Java Dockerfile, CI/CD, interviews |
 | JFrog Artifactory | [`jfrog/`](./jfrog/) | **OSS 7.161.26** | OSS vs EE, install, repos/auth/versioning, Maven+CI integration, interviews |
-| Kubernetes | [`kubernetes/`](./kubernetes/) | **1.37.3** | minikube + kubeadm |
+| Kubernetes | [`kubernetes/`](./kubernetes/) | **1.37.3** | Install, configure/operate guide, 203 scenario interviews |
+| Argo CD | [`argocd/`](./argocd/) | stable channel | GitOps install, AppProject, ApplicationSet, scenario interviews |
 | Linux | [`linux/`](./linux/) | Ubuntu / RHEL-like | Consolidated hub (4 guides): fundamentals, commands/ops, administration, interviews |
 | SonarQube | [`sonarqube/`](./sonarqube/) | **Community Build 26.11.0.134175** | Static analysis: install, UI, Java/Node/Python, CI/CD, quality gates, interviews |
 | Git | [`git/`](./git/) | SCM end-to-end | Commands, workflows, GitHub/GitLab/Bitbucket, protected branches, secret scanning, submodules, interviews |
@@ -66,6 +67,7 @@ devops-cloud-docs/
 ├── maven/
 ├── jfrog/
 ├── kubernetes/
+├── argocd/
 ├── linux/
 ├── sonarqube/
 ├── git/

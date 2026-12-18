@@ -1,5 +1,7 @@
 # Kubernetes Installation Guide
 
+Configure and operate: [guide.md](./guide.md). Scenario questions: [interview-questions.md](./interview-questions.md).
+
 **Latest stable:** **v1.37.3** (released 25 Nov 2026)  
 **Supported minors:** 1.37 / 1.36 / 1.35  
 **Official releases:** https://kubernetes.io/releases/  

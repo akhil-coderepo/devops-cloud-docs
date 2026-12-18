@@ -1,5 +1,7 @@
 # Apache Kafka Installation Guide
 
+Scenario questions: [interview-questions.md](./interview-questions.md).
+
 **Version:** 4.4.0 (released 22 Oct 2026)  
 **Official downloads:** https://kafka.apache.org/community/downloads/  
 **Docker image:** `apache/kafka:4.4.0`
