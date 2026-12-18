@@ -27,6 +27,8 @@ Curated, working installation guides for core open-source DevOps tools. Maintain
 | Terraform | [`terraform/`](./terraform/) | IaC end-to-end | vs CFN/Bicep, multi-account modules, state/import, HCP/Enterprise, scenario interviews |
 | Helm | [`helm/`](./helm/) | **4.3.2** | Charts, values, repos, multi-env/cluster/ns, commands, scenario interviews |
 | Observability | [`observability/`](./observability/) | Prom/Grafana/Loki/AM | Multi-cluster EKS Helm, dashboards, alerts, large scenario interviews |
+| GitHub Actions | [`github-actions/`](./github-actions/) | Workflows on GitHub | CI, OIDC to AWS, environments, scenario interviews |
+| GitLab CI | [`gitlab-ci/`](./gitlab-ci/) | `.gitlab-ci.yml` + runners | Pipelines, protected variables, OIDC to AWS, scenario interviews |
 
 ---
 
@@ -74,6 +76,8 @@ devops-cloud-docs/
 ├── terraform/
 ├── helm/
 ├── observability/
+├── github-actions/
+├── gitlab-ci/
 └── recommended-forks/
 ```
 
