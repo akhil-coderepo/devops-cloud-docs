@@ -661,7 +661,7 @@ Do this only after section 19 makes sense. Production does not use `start-dev`.
 | `KC_BOOTSTRAP_ADMIN_USERNAME` / `PASSWORD` | first boot only, then rotate |
 
 5. **Ports and probes.** Container port 8080 for traffic. Container port 9000 for management. Readiness is `GET http://:9000/health/ready`. Liveness is `GET http://:9000/health/live`. Probing 8080 `/` will pass while the database is still down.
-6. **Replicas.** At least 2. They share the database. They do not each get a private H2 database.
+6. **Replicas.** At least 2. They share the database. They do not each get a private H2 database. Set `KC_CACHE=ispn` and `KC_CACHE_STACK=kubernetes`, and give the pods a headless Service so the nodes discover each other. Without that, login works on one pod and fails on the other. One replica is acceptable only for a lab, and then `KC_CACHE=local` is enough.
 7. **Service.** ClusterIP, port 80 → 8080. A second internal Service or the same pod’s 9000 is only for probes, not for users.
 8. **Ingress.** AWS Load Balancer Controller, ACM certificate, host `auth.example.com`. The target group health check must hit **9000** `/health/ready`, or you run a dedicated health port mapping. If the ALB only knows port 8080, point it at 8080 and accept that you need a separate kube probe on 9000.
 9. **DNS.** `auth.example.com` to that ALB. The issuer in every app must be `https://auth.example.com/realms/company`. An issuer of `http://keycloak.auth.svc` will not match tokens users obtained from the public host.
