@@ -26,6 +26,9 @@ Identity and access for apps/APIs: concepts, Cognito comparison, Docker & EKS, r
 - [16. Security hardening checklist](#16-security-hardening-checklist)
 - [17. Troubleshooting](#17-troubleshooting)
 - [18. Interview soundbite](#18-interview-soundbite)
+- [19. Lab, in order](#19-lab-in-order)
+- [20. EKS, in order](#20-eks-in-order)
+- [21. Integrate an API, then Kong](#21-integrate-an-api-then-kong)
 
 ---
 
@@ -517,3 +520,193 @@ curl -s http://localhost:8080/realms/myrealm/.well-known/openid-configuration | 
 ## 18. Interview soundbite
 
 > Keycloak is open-source IAM for SSO and token-based auth. Unlike **Cognito**, I operate it (Docker/EKS + Postgres) for control and $0 license — Cognito wins on managed ops and small MAU free tier. One Keycloak serves many apps via **clients**; **realms** isolate tenants; **separate installs** for prod/dev. Users hit the login UI; APIs validate **JWTs** from JWKS. Admin UI stays locked down; OIDC endpoints are what you expose.
+
+---
+
+## 19. Lab, in order
+
+Do these in sequence on one machine. Each step uses the result of the previous one. Version **26.8.2**.
+
+### Step 1 — Start Keycloak
+
+```bash
+docker run -d \
+  --name keycloak \
+  --restart=unless-stopped \
+  -p 8080:8080 \
+  -p 9000:9000 \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+  -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  quay.io/keycloak/keycloak:26.8.2 \
+  start-dev
+```
+
+Port **8080** is the login and token API. Port **9000** is the management port (health). Wait until the log says it is listening, then:
+
+```bash
+curl -sf http://localhost:9000/health/ready
+curl -sf http://localhost:8080/realms/master | head -c 200
+```
+
+Open http://localhost:8080 and sign in to the Administration Console as `admin` / `admin`.
+
+### Step 2 — Sign in the admin CLI inside the container
+
+```bash
+docker exec keycloak /opt/keycloak/bin/kcadm.sh \
+  config credentials \
+  --server http://localhost:8080 \
+  --realm master \
+  --user admin \
+  --password admin
+```
+
+### Step 3 — Create the business realm
+
+```bash
+docker exec keycloak /opt/keycloak/bin/kcadm.sh create realms \
+  -s realm=company \
+  -s enabled=true \
+  -s displayName=Company
+```
+
+Do not put the web app in `master`.
+
+### Step 4 — Create the API client (confidential)
+
+```bash
+docker exec keycloak /opt/keycloak/bin/kcadm.sh create clients \
+  -r company \
+  -s clientId=payments-api \
+  -s enabled=true \
+  -s protocol=openid-connect \
+  -s publicClient=false \
+  -s clientAuthenticatorType=client-secret \
+  -s serviceAccountsEnabled=true \
+  -s directAccessGrantsEnabled=true \
+  -s standardFlowEnabled=false
+```
+
+`directAccessGrantsEnabled` is **lab only** so the next curl can use a username and password. Turn it off before this client is used for real users. Browser apps use `standardFlowEnabled=true` and PKCE, not this grant.
+
+Client secret:
+
+```bash
+CID=$(docker exec keycloak /opt/keycloak/bin/kcadm.sh get clients -r company -q clientId=payments-api --fields id --format csv --noquotes | tail -n 1)
+docker exec keycloak /opt/keycloak/bin/kcadm.sh get clients/$CID/client-secret -r company
+```
+
+### Step 5 — Create a realm role, a user, and a password
+
+```bash
+docker exec keycloak /opt/keycloak/bin/kcadm.sh create roles -r company -s name=payments-reader
+
+docker exec keycloak /opt/keycloak/bin/kcadm.sh create users -r company \
+  -s username=alice \
+  -s enabled=true \
+  -s email=alice@example.com
+
+docker exec keycloak /opt/keycloak/bin/kcadm.sh set-password -r company --username alice --new-password alice --temporary=false
+
+UID=$(docker exec keycloak /opt/keycloak/bin/kcadm.sh get users -r company -q username=alice --fields id --format csv --noquotes | tail -n 1)
+docker exec keycloak /opt/keycloak/bin/kcadm.sh add-roles -r company --uid "$UID" --rolename payments-reader
+```
+
+### Step 6 — Prove the token
+
+Replace `SECRET` with the value from step 4.
+
+```bash
+curl -s -X POST "http://localhost:8080/realms/company/protocol/openid-connect/token" \
+  -d "client_id=payments-api" \
+  -d "client_secret=SECRET" \
+  -d "username=alice" \
+  -d "password=alice" \
+  -d "grant_type=password" | jq -r .access_token
+```
+
+Discovery and keys (what an API will use):
+
+```bash
+curl -s http://localhost:8080/realms/company/.well-known/openid-configuration | jq .issuer
+curl -s http://localhost:8080/realms/company/protocol/openid-connect/certs | jq '.keys | length'
+```
+
+Decode the middle segment of the access token. You should see `iss` ending in `/realms/company` and `payments-reader` under `realm_access.roles`. If the role is missing, step 5 did not assign it, or the client is not using the realm-roles scope (it is on by default).
+
+### Step 7 — Stop using the lab grant
+
+In the Admin Console: realm **company** → client **payments-api** → turn **Direct access grants** off when you are done with curl. Leave **Service accounts roles** on if machines will call `client_credentials`.
+
+---
+
+## 20. EKS, in order
+
+Do this only after section 19 makes sense. Production does not use `start-dev`.
+
+1. **Database.** RDS PostgreSQL, Multi-AZ, private subnets, database `keycloak`. The password lives in Secrets Manager and is synced into a Kubernetes Secret named `keycloak-db`. Keycloak pods must reach port 5432. App pods do not.
+2. **Image.** `quay.io/keycloak/keycloak:26.8.2`. Pin it. Do not float `latest`.
+3. **Command.** `start`, not `start-dev`.
+4. **Required environment.**
+
+| Variable | Value |
+|----------|--------|
+| `KC_DB` | `postgres` |
+| `KC_DB_URL` | `jdbc:postgresql://<rds-host>:5432/keycloak` |
+| `KC_DB_USERNAME` / `KC_DB_PASSWORD` | from the Secret |
+| `KC_HOSTNAME` | `https://auth.example.com` |
+| `KC_PROXY_HEADERS` | `xforwarded` |
+| `KC_HTTP_ENABLED` | `true` (TLS ends at the ALB) |
+| `KC_HEALTH_ENABLED` | `true` |
+| `KC_BOOTSTRAP_ADMIN_USERNAME` / `PASSWORD` | first boot only, then rotate |
+
+5. **Ports and probes.** Container port 8080 for traffic. Container port 9000 for management. Readiness is `GET http://:9000/health/ready`. Liveness is `GET http://:9000/health/live`. Probing 8080 `/` will pass while the database is still down.
+6. **Replicas.** At least 2. They share the database. They do not each get a private H2 database.
+7. **Service.** ClusterIP, port 80 → 8080. A second internal Service or the same pod’s 9000 is only for probes, not for users.
+8. **Ingress.** AWS Load Balancer Controller, ACM certificate, host `auth.example.com`. The target group health check must hit **9000** `/health/ready`, or you run a dedicated health port mapping. If the ALB only knows port 8080, point it at 8080 and accept that you need a separate kube probe on 9000.
+9. **DNS.** `auth.example.com` to that ALB. The issuer in every app must be `https://auth.example.com/realms/company`. An issuer of `http://keycloak.auth.svc` will not match tokens users obtained from the public host.
+10. **Admin Console.** Second ingress, internal ALB, or a VPN. The public host still serves the login page and the token endpoint. That part has to be reachable by browsers.
+11. **Ship it.** The Deployment and Ingress live in Git. Argo CD (or the same pipeline you use for other platform apps) applies them. See [../argocd/guide.md](../argocd/guide.md). Do not `kubectl apply` from a laptop as the steady state.
+
+Backup is an RDS snapshot plus a realm export before an upgrade (`kc.sh export`). A snapshot without a tested restore is not a backup.
+
+---
+
+## 21. Integrate an API, then Kong
+
+Order matters: Keycloak issues tokens, the API checks them, the gateway checks them only if the gateway is on the path.
+
+### Step 1 — API
+
+The service needs the issuer, not the admin password.
+
+```yaml
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://auth.example.com/realms/company
+```
+
+The API downloads `.../protocol/openid-connect/certs`, checks the signature, and rejects tokens whose `iss`, `exp`, or audience is wrong. Map `realm_access.roles` (or a client role) to the method that needs `payments-reader`. A valid signature with the wrong role is **403**. A bad signature or a wrong issuer is **401**.
+
+### Step 2 — Browser app
+
+A second client, public, standard flow on, PKCE on, direct access grants off. Valid redirect URI is the exact callback (`https://app.example.com/callback`), not `*`. Web origin is `https://app.example.com` or the browser fails before the API is involved.
+
+### Step 3 — Kong, only if Kong is the front door
+
+Kong does not replace Keycloak. It checks the bearer token Keycloak already issued. Point the JWT plugin at the same JWKS URL and the same issuer. See [../kong/interview-questions.md](../kong/interview-questions.md). If both Kong and the API validate tokens, they must agree on issuer and audience or one of them will 401 a token the other accepted.
+
+### Step 4 — Machine clients
+
+`grant_type=client_credentials` with `payments-api` and its secret, stored in a Kubernetes Secret or Secrets Manager. No user password. Rotate the secret in Keycloak and in the secret store together, then restart the caller.
+
+### What “done” looks like
+
+1. `curl` to `/.well-known/openid-configuration` returns the public hostname as `issuer`.
+2. A user token contains the role the API checks.
+3. The API returns 200 with that token and 401 with a token from another realm.
+4. The Admin Console is not on the public listener without a restriction.
+5. Direct access grants are off on every client that is not a short-lived lab.

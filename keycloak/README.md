@@ -20,12 +20,10 @@
 
 ## Study order
 
-1. Problem statement + Cognito comparison  
-2. Realms / clients / one Keycloak for many apps  
-3. Docker lab + Admin UI  
-4. JWT + wire a sample app  
-5. EKS exposure pattern  
-6. Interview bank  
+1. guide.md sections 1–8 (what it is, Cognito, tokens)  
+2. Section 19 in order (empty server → token with a role)  
+3. Sections 20–21 (EKS, then API, then Kong)  
+4. interview-questions.md from section 1 through section 5 — do not skip ahead  
 
 ---
 
